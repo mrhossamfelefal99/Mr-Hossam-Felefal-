@@ -74,17 +74,19 @@ const D={
   async me(){
     if(!loaded) await loadProfile();
     if(!P||TEACH) return null;
-    return {id:P.id,name:P.name,phone:P.phone,parent_token:P.parent_token};
+    return {id:P.id,name:P.name,phone:P.phone,parent_token:P.parent_token,parent_phone:P.parent_phone||'',grade:P.grade||'',governorate:P.governorate||'',created:P.created_at?new Date(P.created_at).getTime():null};
   },
   isTeacher(){return TEACH},
   async sendCode(){return {skip:true}},
-  async signup({name,phone,password}){
+  async signup(o){const {name,password}=o;let phone=o.phone;
     phone=norm(phone); if(name.trim().length<3) throw "اكتب اسمك الثلاثي";
     if(!/^01[0125]\d{8}$/.test(phone)) throw "رقم الموبايل غير صحيح (11 رقم)";
     if(password.length<6) throw "الباسورد 6 حروف أو أرقام على الأقل";
     const j=await authCall("/auth/v1/signup",{email:emailOf(phone),password,data:{name:name.trim(),phone}});
     if(!j.access_token) throw "الحساب اتعمل بس محتاج تأكيد. كلم المدرس.";
-    saveS({access_token:j.access_token,refresh_token:j.refresh_token,user:j.user});await claim();await loadProfile();return P;
+    saveS({access_token:j.access_token,refresh_token:j.refresh_token,user:j.user});await claim();
+    if(o.parent_phone||o.grade){try{await rpc("update_profile",{p_name:name.trim(),p_parent_phone:(o.parent_phone||"").replace(/\D/g,""),p_grade:o.grade||"",p_gov:""})}catch(e){}}
+    await loadProfile();return P;
   },
   async login({phone,password}){
     phone=norm(phone);
