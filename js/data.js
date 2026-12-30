@@ -89,7 +89,7 @@ const D={
     const code=String(Math.floor(100000+Math.random()*900000));
     S.pending={phone,code,at:Date.now()};save();
     return {code,demo:true}},
-  async signup({name,phone,password,code}){
+  async signup(o){const {name,phone,password,code}=o;
     phone=norm(phone); if(name.trim().length<3) throw "اكتب اسمك الثلاثي";
     if(!/^01[0125]\d{8}$/.test(phone)) throw "رقم الموبايل غير صحيح (11 رقم)";
     if(password.length<6) throw "الباسورد 6 حروف أو أرقام على الأقل";
@@ -98,7 +98,7 @@ const D={
     if(!p||p.phone!==phone) throw "اطلب كود التحقق الأول";
     if(Date.now()-p.at>10*60000) throw "الكود انتهى، اطلب كود جديد";
     if(String(code||"").trim()!==p.code) throw "كود التحقق غلط";
-    const st={id:uid(),name:name.trim(),phone,password,parent_token:uid()+uid(),created:Date.now(),phone_verified:true};
+    const st={id:uid(),name:name.trim(),phone,password,parent_phone:(o.parent_phone||"").replace(/\D/g,""),grade:o.grade||"",parent_token:uid()+uid(),created:Date.now(),phone_verified:true};
     S.students.push(st);S.pending=null;S.session=st.id;S.teacher=false;save();return st},
   async login({phone,password}){
     phone=norm(phone);const st=S.students.find(s=>s.phone===phone&&s.password===password);
