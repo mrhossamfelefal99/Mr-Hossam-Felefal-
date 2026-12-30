@@ -231,6 +231,46 @@ const D={
     let r=await go();if(r.status===401&&await refresh())r=await go();
     if(!r.ok) throw "مش مسموح لك تفتح الملف";
     return URL.createObjectURL(await r.blob())},
+  // ===== v7: الأكواد والمحفظة وبنك الأخطاء والحصص على الجداول =====
+  async v4wallet(){
+    const rows=await q("wallet_tx","select=*&order=created_at.desc&limit=300");
+    const tx=rows.map(r=>({id:r.id,at:ms(r.created_at),amount:r.amount,type:r.amount<0?"out":"in",kind:r.kind,note:r.reference||""}));
+    return {bal:tx.reduce((t,x)=>t+x.amount,0),tx};
+  },
+  async v4mistakes(){
+    const rows=await q("mistakes","select=*&order=created_at.desc&limit=500");
+    return rows.map(m=>({id:m.id,key:m.qkey,q:m.question,options:m.options||[],correct:m.correct,chosen:m.chosen,explain:m.explanation||"",course_id:m.course_id,lesson_id:m.lesson_id,quiz:m.quiz,at:ms(m.created_at),fixed:m.fixed,times:m.times}));
+  },
+  async v4saveMistakes(items){
+    if(!items||!items.length||!SES) return;
+    const rows=items.map(x=>({student_id:SES.user.id,course_id:nul(x.course_id),lesson_id:nul(x.lesson_id),quiz:x.quiz||"",qkey:x.key,question:x.q,options:x.options||[],chosen:x.chosen,correct:x.correct,explanation:x.explain||"",times:x.times||1,fixed:!!x.fixed,updated_at:new Date().toISOString()}));
+    await api("/rest/v1/mistakes?on_conflict=student_id,qkey",{method:"POST",body:rows,prefer:"resolution=merge-duplicates,return=minimal"});
+  },
+  async v4fixMistake(id,fixed){await upd("mistakes","id="+eq(id),{fixed:!!fixed,updated_at:new Date().toISOString()})},
+  async v4lives(){
+    const rows=await q("live_sessions","select=*&order=starts_at.asc");
+    return rows.map(x=>({id:x.id,title:x.title,at:ms(x.starts_at),link:x.join_url||"",course_id:x.course_id||""}));
+  },
+  async v4addLive(o){const r=await ins("live_sessions",{title:o.title,starts_at:new Date(o.at).toISOString(),join_url:o.link||"",course_id:nul(o.course_id),created_by:SES.user.id});return r[0]},
+  async v4delLive(id){await del("live_sessions","id="+eq(id))},
+  async v4codes(){
+    const rows=await q("codes","select=*&order=created_at.desc&limit=1000");
+    return rows.map(c=>({id:c.code,code:c.code,kind:c.kind||"course",course_id:c.course_id||"",plan:c.plan||"",months:c.months||0,amount:c.amount||0,expires_at:ms(c.valid_until),created_at:ms(c.created_at),used_by:c.used_by,used_at:ms(c.used_at)}));
+  },
+  async v4genCodes(o){
+    const AL="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",rows=[],n=Math.min(200,Math.max(1,+o.count||1));
+    for(let i=0;i<n;i++){
+      const u=new Uint8Array(8);crypto.getRandomValues(u);let t="";for(let k=0;k<8;k++)t+=AL[u[k]%AL.length];
+      rows.push({code:(o.kind==="wallet"?"W-":"")+t.slice(0,4)+"-"+t.slice(4),
+        course_id:o.kind==="wallet"?null:nul(o.course_id),kind:o.kind||"course",
+        months:o.kind==="wallet"?0:(+o.months||0),amount:o.kind==="wallet"?(+o.amount||0):0,
+        plan:o.plan||"",valid_until:o.expires_at?new Date(o.expires_at).toISOString():null,
+        created_by:SES.user.id});
+    }
+    return await ins("codes",rows);
+  },
+  async v4redeem(code){return (await rpc("redeem_code",{p_code:(code||"").trim().toUpperCase()}))||{}},
+  async payFromWallet(cid,plan){return rpc("pay_from_wallet",{p_course:cid,p_plan:plan||0})},
   async t_resetDemo(){}
 };
 window.DB=D;
