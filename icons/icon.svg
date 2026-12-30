@@ -1,1 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#070b14"/><circle cx="256" cy="256" r="170" fill="none" stroke="#e8b84a" stroke-width="14"/><text x="256" y="320" font-family="Georgia,serif" font-size="230" font-weight="700" text-anchor="middle" fill="#e8b84a">H</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Mr. Hossam Felefal">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f6d98c"/><stop offset=".48" stop-color="#e8b84a"/><stop offset="1" stop-color="#c3912a"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="118" fill="#070b14"/>
+  <rect x="30" y="30" width="452" height="452" rx="94" fill="none" stroke="url(#g)" stroke-width="5" opacity=".45"/>
+  <path d="M256 196c-30-17-68-24-98-20v150c30-4 68 3 98 20 30-17 68-24 98-20V176c-30-4-68 3-98 20z" fill="none" stroke="url(#g)" stroke-width="15" stroke-linejoin="round"/>
+  <path d="M256 196v150" stroke="url(#g)" stroke-width="11"/>
+  <path d="M196 214v72M316 214v72" stroke="url(#g)" stroke-width="9" opacity=".65" stroke-linecap="round"/>
+  <path d="M256 128l7.5 15.5 17 2.5-12.3 12 2.9 17-15.1-8-15.1 8 2.9-17-12.3-12 17-2.5z" fill="url(#g)"/>
+</svg>

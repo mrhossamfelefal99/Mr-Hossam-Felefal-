@@ -60,7 +60,7 @@ const footer=()=>{const S_=SUP();const sup=[];
  if(S_.HOTLINE)sup.push(`<a class="sup" dir="ltr" href="tel:${esc(S_.HOTLINE)}"><i>☎</i><div dir="rtl">الخط الساخن<div class="mini">${esc(S_.HOTLINE)}</div></div></a>`);
  if(safeUrl(S_.FACEBOOK))sup.push(`<a class="sup" target="_blank" rel="noopener" href="${esc(safeUrl(S_.FACEBOOK))}"><i>f</i><div>فيسبوك<div class="mini">صفحة المدرس</div></div></a>`);
  if(safeUrl(S_.GROUP))sup.push(`<a class="sup" target="_blank" rel="noopener" href="${esc(safeUrl(S_.GROUP))}"><i>◎</i><div>جروب الطلاب<div class="mini">أسئلة ومناقشات</div></div></a>`);
- return `<footer>${sup.length?`<div class="wrap" style="margin-bottom:22px"><div class="support-grid">${sup.join("")}</div></div>`:""}<div class="wrap fgrid"><div><b class="fb">${esc(C.BRAND)}</b><p>${esc(C.BIO||"")}</p></div><div><h4>روابط</h4><a href="#/">الرئيسية</a><a href="#/courses">الكورسات</a><a href="#/live">الحصص اللايف</a><a href="#/search">بحث</a><a href="#/leaderboard">المتصدرين</a><a href="#/store">المتجر</a><a href="#/verify">التحقق من شهادة</a><a href="#/support">الدعم</a></div><div><h4>تواصل</h4><span>${esc(C.TEACHER_NAME)}</span>${(C.SUBJECTS||[]).length?`<span>${esc(C.SUBJECTS.join(" - "))}${C.GRADE?" - "+esc(C.GRADE):""}</span>`:""}${C.WHATSAPP?`<a target="_blank" rel="noopener" href="${wa(esc(C.WHATSAPP),"أهلاً")}">واتساب</a>`:""}${S_.HOTLINE?`<a dir="ltr" href="tel:${esc(S_.HOTLINE)}">${esc(S_.HOTLINE)}</a>`:""}</div></div><div class="wrap fcopy">جميع الحقوق محفوظة ${new Date().getFullYear()} - ${esc(C.BRAND)}</div></footer>`};
+ return `<footer>${sup.length?`<div class="wrap" style="margin-bottom:22px"><div class="support-grid">${sup.join("")}</div></div>`:""}<div class="wrap fgrid"><div><b class="fb">${esc(C.BRAND)}</b><p>${esc(C.BIO||"")}</p></div><div><h4>روابط</h4><a href="#/">الرئيسية</a><a href="#/courses">الكورسات</a><a href="#/live">الحصص اللايف</a><a href="#/search">بحث</a><a href="#/leaderboard">المتصدرين</a><a href="#/store">المتجر</a><a href="#/verify">التحقق من شهادة</a><a href="#/support">الدعم</a></div><div><h4>تواصل</h4><span>${esc(C.TEACHER_NAME)}</span>${(C.SUBJECTS||[]).length?`<span>${esc(C.SUBJECTS.join(" - "))}${C.GRADE?" - "+esc(C.GRADE):""}</span>`:""}${C.WHATSAPP?`<a target="_blank" rel="noopener" href="${wa(esc(C.WHATSAPP),"أهلاً")}">واتساب</a>`:""}${S_.HOTLINE?`<a dir="ltr" href="tel:${esc(S_.HOTLINE)}">${esc(S_.HOTLINE)}</a>`:""}</div></div><div class="wrap fcopy">جميع الحقوق محفوظة ${new Date().getFullYear()} - ${esc(C.BRAND)}</div>${["","#","#/"].includes(location.hash)?`<div class="wrap fteacher"><a href="#/teacher-login">دخول المدرس</a></div>`:""}</footer>`};
 
 // ---------- الصفحات ----------
 async function lastLesson(){
@@ -309,9 +309,10 @@ async function quiz(id){
 async function authPage(mode){
   const su=mode==="signup";
   const pts=[["شرح منظم","كل درس بترتيبه، وتكمل من حيث وقفت"],["كويزات بتتصحح فوراً","وتغلطاتك بتتجمع في بنك الأخطاء"],["متابعة لولي الأمر","لينك خاص بتقدمك ودرجاتك"]];
-  const side=`<div class="side"><span class="eyebrow">${esc(C.BRAND)}</span><h2 style="font-size:clamp(22px,2.4vw,30px);line-height:1.4;margin:6px 0 4px">${esc(C.TAGLINE||"")}</h2><p class="mini">${esc(C.BIO||"")}</p><div class="pts">${pts.map((x,i)=>`<div class="pt"><i>${i+1}</i><div><b style="display:block;font-size:13.5px">${x[0]}</b><span class="mini">${x[1]}</span></div></div>`).join("")}</div></div>`;
+  const ph=safeUrl(C.PHOTO_URL)||"assets/teacher.jpg";const side=`<div class="side"><div class="side-photo"><img src="${esc(ph)}" alt="${esc(C.TEACHER_NAME)}"><div class="sp-cap"><b>${esc(C.TEACHER_NAME)}</b><span>${esc((C.SUBJECTS||[]).join(" - "))}${C.GRADE?" - "+esc(C.GRADE):""}</span></div></div><span class="eyebrow">${esc(C.BRAND)}</span><h2 style="font-size:clamp(22px,2.4vw,30px);line-height:1.4;margin:6px 0 4px">${esc(C.TAGLINE||"")}</h2><p class="mini">${esc(C.BIO||"")}</p><div class="pts">${pts.map((x,i)=>`<div class="pt"><i>${i+1}</i><div><b style="display:block;font-size:13.5px">${x[0]}</b><span class="mini">${x[1]}</span></div></div>`).join("")}</div></div>`;
   shell(`<main class="page"><div class="wrap"><div class="auth">${side}
    <div class="form card">
+    <div class="auth-hero"><img src="${esc(ph)}" alt="${esc(C.TEACHER_NAME)}"><div><b>${esc(C.TEACHER_NAME)}</b><span>${esc(C.HERO_BADGE||"منصة تعليمية")}</span></div></div>
     <div class="step-dots"><i class="on"></i><i class="${su?"":"on"}"></i></div>
     <h1 style="font-size:22px;line-height:1.3">${su?"إنشاء حساب جديد":"تسجيل الدخول"}</h1>
     <p class="mini" style="margin-top:2px">${su?"دقيقة واحدة وتدخل على دروسك":"أهلاً بيك تاني، كمّل من حيث وقفت"}</p>
@@ -320,16 +321,17 @@ async function authPage(mode){
      <label class="f">رقم الموبايل</label><input class="inp" id="ph" inputmode="numeric" autocomplete="tel" dir="ltr" placeholder="01xxxxxxxxx" required>
      ${su?`<label class="f">رقم موبايل ولي الأمر <span class="mini">(اختياري - لمتابعة تقدمك)</span></label><input class="inp" id="pp" inputmode="numeric" dir="ltr" placeholder="01xxxxxxxxx">
      <label class="f">الصف الدراسي</label><select class="inp" id="gr"><option value="">اختار الصف</option>${(C.GRADES||[]).map(g=>`<option>${esc(g)}</option>`).join("")}</select>`:""}
-     <label class="f">الباسورد</label><input class="inp" id="pw" type="password" autocomplete="${su?"new-password":"current-password"}" dir="ltr" placeholder="6 حروف أو أرقام على الأقل" required>
+     <label class="f">الباسورد</label><div class="pww"><input class="inp" id="pw" type="password" autocomplete="${su?"new-password":"current-password"}" dir="ltr" placeholder="••••••" required><button type="button" class="pwe" id="pwe" aria-label="إظهار كلمة السر" title="إظهار كلمة السر"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
      ${su?`<div id="cw" style="display:none"><label class="f">كود التحقق</label><input class="inp" id="vc" inputmode="numeric" dir="ltr" maxlength="6" placeholder="000000" autocomplete="one-time-code"><div class="smsnote"><span>ⓘ</span><span>الرسائل النصية لسه مش متوصلة بشركة SMS. في وضع التجربة الكود بيظهر هنا على الشاشة.</span></div><p class="mini" id="ch" style="margin-top:6px"></p></div>`:""}
      <div id="em"></div>
      <button class="btn" id="afb" style="width:100%;margin-top:16px">${su?"إنشاء الحساب":"دخول"}</button>
     </form>
     <div class="hr"></div>
     <p class="mini" style="text-align:center">${su?`عندك حساب؟ <a href="#/login" style="color:var(--gold);font-weight:700">سجل دخول</a>`:`معندكش حساب؟ <a href="#/signup" style="color:var(--gold);font-weight:700">سجل الآن</a>`}</p>
-    <p class="mini" style="text-align:center;margin-top:6px"><a href="#/teacher-login" style="color:var(--mute)">دخول المدرس</a> · <a href="#/support" style="color:var(--mute)">محتاج مساعدة؟</a></p>
+    <p class="mini" style="text-align:center;margin-top:6px"><a href="#/support" style="color:var(--mute)">محتاج مساعدة؟</a></p>
    </div></div></div></main>`,"me");
   let stage=1;
+  const pwe=document.getElementById("pwe");if(pwe)pwe.onclick=()=>{const i=document.getElementById("pw");i.type=i.type==="password"?"text":"password";pwe.classList.toggle("on",i.type==="text");i.focus()};
   document.getElementById("af").onsubmit=async e=>{
     e.preventDefault();
     const msg=document.getElementById("em"),btn=document.getElementById("afb");
@@ -357,7 +359,8 @@ async function authPage(mode){
 }
 async function teacherLogin(){
   shell(`<main class="page"><div class="wrap"><div class="form card"><h1 class="pt" style="text-align:center">دخول المدرس</h1>${demoNote()}
-  <form id="tf">${DB.demo?"":`<label class="f">رقم موبايل المدرس</label><input class="inp" id="tph" inputmode="numeric" dir="ltr" required>`}<label class="f">الباسورد</label><input class="inp" id="tp" type="password" dir="ltr" required><div id="em"></div><button class="btn" style="width:100%;margin-top:14px">دخول</button></form>${DB.demo?"":`<p style="text-align:center;margin-top:14px" class="mini">أول مرة؟ <a href="#/teacher-signup" style="color:var(--gold);font-weight:700">اعمل حساب المدرس</a></p>`}</div></div></main>`,"me");
+  <form id="tf">${DB.demo?"":`<label class="f">رقم موبايل المدرس</label><input class="inp" id="tph" inputmode="numeric" dir="ltr" required>`}<label class="f">الباسورد</label><div class="pww"><input class="inp" id="tp" type="password" dir="ltr" required><button type="button" class="pwe" id="tpe" aria-label="إظهار كلمة السر" title="إظهار كلمة السر"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button></div><div id="em"></div><button class="btn" style="width:100%;margin-top:14px">دخول</button></form>${DB.demo?"":`<p style="text-align:center;margin-top:14px" class="mini">أول مرة؟ <a href="#/teacher-signup" style="color:var(--gold);font-weight:700">اعمل حساب المدرس</a></p>`}</div></div></main>`,"me");
+  const tpe=document.getElementById("tpe");if(tpe)tpe.onclick=()=>{const i=document.getElementById("tp");i.type=i.type==="password"?"text":"password";tpe.classList.toggle("on",i.type==="text");i.focus()};
   document.getElementById("tf").onsubmit=async e=>{e.preventDefault();try{await DB.teacherLogin(document.getElementById("tp").value,(document.getElementById("tph")||{}).value);me=null;location.hash="#/teacher"}catch(x){document.getElementById("em").innerHTML=`<div class="err">${esc(x)}</div>`}};
 }
 
