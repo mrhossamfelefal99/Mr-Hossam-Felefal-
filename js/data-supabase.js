@@ -102,7 +102,7 @@ const D={
     if(!TEACH){await D.logout();throw "الحساب ده مش حساب مدرس"}
   },
   async claimTeacher(){try{const ok=!!(await rpc("claim_teacher"));if(ok)await loadProfile();return ok}catch(e){return false}},
-  async logout(){try{if(SES)await raw("/auth/v1/logout",{method:"POST"})}catch(e){}saveS(null);P=null;TEACH=false;loaded=true},
+  async logout(){try{if(SES)await raw("/auth/v1/logout",{method:"POST"})}catch(e){}saveS(null);P=null;TEACH=false;ROLE="student";loaded=false},
   async rotateToken(){const t=await rpc("rotate_parent_token");if(P)P.parent_token=t;return t},
 
   async courses(){return (await q("courses","select=*&order=ord.asc,title.asc")).map(course)},
