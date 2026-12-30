@@ -343,3 +343,35 @@ footer{padding:26px 0 0;font-size:13px}
   .auth-hero b{display:block;font-size:15px;font-family:var(--disp);color:#fff}
   .auth-hero span{display:block;font-size:11.5px;color:#c2cde0}
 }
+
+/* ===== his logo lockup in the header (v10) ===== */
+.logo img.lock{height:38px;width:auto;max-width:min(62vw,240px);border-radius:0;box-shadow:none;object-fit:contain}
+.logo.has-lock span{display:none}
+@media(max-width:560px){.logo img.lock{height:32px;max-width:58vw}}
+/* badge in header: keep his mark crisp, live text beside it */
+.logo img{width:38px;height:38px;border-radius:50%;object-fit:contain;background:transparent;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.logo span{font-size:15px}
+@media(max-width:560px){.logo img{width:32px;height:32px}.logo span{font-size:13px;max-width:46vw}}
+
+/* ===== his banner as the login band on phones (v11) ===== */
+@media(max-width:899px){
+  .auth-band{aspect-ratio:885/410;border-radius:var(--r-card) var(--r-card) 0 0;margin:-14px -14px 10px;
+    border:0;border-bottom:1px solid rgba(244,183,50,.38);
+    background:#071a33 url('../assets/banner.jpg') center/cover no-repeat;
+    box-shadow:0 10px 24px rgba(0,0,0,.45)}
+  .ab-txt{display:flex;flex-direction:column;gap:2px;padding:0 0 12px;margin:0 0 8px;
+    border-bottom:1px solid rgba(244,183,50,.22)}
+  .ab-txt b{font-size:15.5px;font-family:var(--disp);color:#fff;line-height:1.25}
+  .ab-txt span{font-size:11.5px;color:#d8c391}
+}
+
+/* ===== bottom of the home page: WhatsApp button + teacher door clear of the tab bar (v14) ===== */
+.wa-cta{display:flex;align-items:center;justify-content:center;gap:10px;background:#25d366;color:#fff;
+  font-weight:700;font-size:15px;padding:15px 18px;border-radius:16px;text-decoration:none;
+  box-shadow:0 10px 26px rgba(37,211,102,.28)}
+.wa-cta:active{transform:scale(.99)}
+@media(max-width:899px){
+  footer{padding-bottom:84px}
+  .fteacher{padding:14px 0 0;border-top:1px solid rgba(255,255,255,.07);margin-top:6px}
+  .fteacher a{font-size:12.5px;color:#93a0ba;opacity:1;text-decoration:underline;text-underline-offset:3px}
+}

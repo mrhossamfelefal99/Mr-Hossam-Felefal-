@@ -261,7 +261,27 @@ function exportCodes(list,label){
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="codes-"+label+"-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();a.remove();
 }
 
-window.V4={wallet,walletAdd,walletPage,recordMistakes,mistakesPage,rankPage,livePage,searchPage,supportPage,lives,store,save,uid,money,num,dstr,codes,codeState,genCodes,redeemCode,exportCodes,sync,addLive,delLive,wire:null};
+
+/* ---------- مكتبة المراجعات المجانية: فيديو + PDF لكل مراجعة ---------- */
+async function revisionsPage(){
+  let cs=[];try{cs=await DB.courses()}catch(e){}
+  const rows=[];
+  for(const c of cs){let ls=[];try{ls=await DB.lessons(c.id)}catch(e){}
+    (ls||[]).filter(l=>l.free).forEach(l=>rows.push({...l,course:c.title}))}
+  const card=l=>`<div class="card" style="margin-bottom:10px">
+      <div class="row"><b>${esc(l.title)}</b><span class="sp"></span><span class="mini">${esc(l.course||"")}</span></div>
+      <div class="row" style="margin-top:10px">
+        ${l.video?`<a class="btn sm" href="#/lesson/${esc(l.id)}">اتفرج على الشرح</a>`:`<span class="mini">الفيديو هيتضاف قريب</span>`}
+        ${l.pdf_url?`<a class="btn sm ghost" target="_blank" rel="noopener" href="${esc(safeUrl(l.pdf_url))}">نزّل الـ PDF</a>`:""}
+      </div></div>`;
+  sh(`<main class="page"><div class="wrap">
+    <div class="sh"><span class="eyebrow">مجاني للجميع</span><h2>مكتبة المراجعات</h2>
+      <p class="sub">كل مراجعة بفيديو وملف PDF تحمّله وتذاكر منه، من غير ما تعمل حساب.</p></div>
+    ${rows.length?rows.map(card).join(""):`<div class="card empty-state"><h3>المراجعات لسه بتترفع</h3><p class="mini">أول ما تنزل مراجعة هتلاقيها هنا: فيديو الشرح ومعاه ملف PDF.</p><a class="btn" href="#/courses">شوف الكورسات</a></div>`}
+  </div></main>`,"");
+}
+
+window.V4={revisionsPage,wallet,walletAdd,walletPage,recordMistakes,mistakesPage,rankPage,livePage,searchPage,supportPage,lives,store,save,uid,money,num,dstr,codes,codeState,genCodes,redeemCode,exportCodes,sync,addLive,delLive,wire:null};
 })();
 // ===== v4: تبويبات المدرس الجديدة =====
 (function(){
