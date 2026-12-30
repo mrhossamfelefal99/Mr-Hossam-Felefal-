@@ -7,6 +7,44 @@ const K=(C.STORAGE_KEY||"acad")+"_v4";
 const load=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return {}}};
 const save=S=>localStorage.setItem(K,JSON.stringify(S));
 function store(){const s=load();s.wallets=s.wallets||{};s.mistakes=s.mistakes||{};s.lives=s.lives||[];s.codes=s.codes||[];return s}
+
+/* ---------- طبقة القاعدة: نفس شكل store() بس البيانات من Supabase ----------
+   الكاش المحلي (localStorage) بقى نسخة للعرض بس. المصدر الحقيقي الجداول:
+   codes / wallet_tx / mistakes / live_sessions، وredeem_code بيتنفذ على السيرفر. */
+const DBX=()=>A.DB||window.DB;
+const online=()=>!!(DBX()&&DBX().v4wallet);
+let SYNCED=false,SYNCING=null;
+async function sync(force){
+  const D=DBX();
+  if(!online()) return false;
+  if(SYNCED&&!force) return true;
+  if(SYNCING) return SYNCING;
+  SYNCING=(async()=>{
+    try{
+      const m=me();
+      const [w,mis,lv]=await Promise.all([D.v4wallet(),D.v4mistakes(),D.v4lives()]);
+      const s=store();
+      if(m) s.wallets[m.id]={bal:w.bal,tx:w.tx};
+      if(m) s.mistakes[m.id]=mis||[];
+      s.lives=lv||[];
+      const staff=!!(D.isStaff&&D.isStaff())||!!(m&&m.is_teacher);
+      if(staff) s.codes=(await D.v4codes())||[];
+      save(s);SYNCED=true;return true;
+    }catch(e){return false}
+    finally{SYNCING=null}
+  })();
+  return SYNCING;
+}
+async function addLive(o){
+  const D=DBX();
+  if(online()&&D.v4addLive) await D.v4addLive(o);
+  await sync(true);
+}
+async function delLive(id){
+  const D=DBX();
+  if(online()&&D.v4delLive) await D.v4delLive(id);
+  await sync(true);
+}
 const uid=()=>Math.random().toString(36).slice(2,9);
 const money=n=>Number(n||0).toLocaleString("ar-EG")+" ج";
 const num=v=>{const m=String(v||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).match(/\d+/);return m?+m[0]:0};
@@ -22,6 +60,7 @@ function walletAdd(sid,amount,note,type){
 }
 async function walletPage(){
   const m=me(); if(!m){location.hash="#/login";return}
+  await sync();
   const w=wallet(m.id);
   const tx=w.tx.slice(0,20).map(x=>`<div class="rowcard"><span class="av" style="background:${x.type==="out"?"rgba(255,107,94,.12)":"rgba(47,207,139,.12)"};border-color:${x.type==="out"?"rgba(255,107,94,.3)":"rgba(47,207,139,.3)"};color:${x.type==="out"?"var(--bad)":"var(--ok)"}">${x.type==="out"?"−":"+"}</span><div class="rt"><b>${esc(x.note||"عملية")}</b><span>${dshort(x.at)}</span></div><b style="font-size:14px;color:${x.type==="out"?"var(--bad)":"var(--ok)"}">${x.type==="out"?"−":"+"}${money(x.amount)}</b></div>`).join("")||`<p class="mini">لسه مفيش عمليات.</p>`;
   sh(`<main class="page"><div class="wrap" style="max-width:760px">
@@ -35,14 +74,15 @@ async function walletPage(){
    <div class="card" style="margin-top:14px"><h3 style="font-size:15px;margin-bottom:6px">إزاي بتشتغل؟</h3>
      <p class="mini">المدرس بيطلع أكواد فتح للكورسات، وكل كود بيفتح الكورس لمدة الباقة. الكود بيتكتب في صفحة الكورس. المحفظة اختيارية: لو المدرس فعّلها، بتشحن رصيد وتخصم منه الاشتراك.</p></div>
   </div></main>`,"me");
-  const tf=document.getElementById("tf"); if(tf) tf.onsubmit=e=>{e.preventDefault();const box=document.getElementById("tm");
-    try{const r=V4.redeemCode(m.id,document.getElementById("tc").value);toast("تم شحن "+money(r.amount));walletPage()}catch(x){box.innerHTML=`<div class="err">${esc(String(x))}</div>`}};
+  const tf=document.getElementById("tf"); if(tf) tf.onsubmit=async e=>{e.preventDefault();const box=document.getElementById("tm");
+    try{const r=await V4.redeemCode(m.id,document.getElementById("tc").value);toast("تم شحن "+money(r.amount));walletPage()}catch(x){box.innerHTML=`<div class="err">${esc(String(x))}</div>`}};
 }
 
 /* ---------- بنك الأخطاء ---------- */
 function recordMistakes(info,qs,ans,res){
   const m=me(); if(!m||!res||!res.review) return;
   const s=store(); const list=s.mistakes[m.id]=s.mistakes[m.id]||[];
+  const touched=[];
   qs.forEach((q,i)=>{
     const rv=res.review[i]||{}; const correct=rv.correct;
     if(correct==null||ans[i]===correct) return;
@@ -50,11 +90,15 @@ function recordMistakes(info,qs,ans,res){
     const old=list.find(x=>x.key===key);
     const item={id:old?old.id:uid(),key,q:q.q,options:q.options,correct,chosen:ans[i],explain:rv.explanation||"",course_id:info.course_id,lesson_id:info.lesson_id||null,quiz:info.title,at:Date.now(),fixed:false,times:old?(old.times||1)+1:1};
     if(old) Object.assign(old,item); else list.unshift(item);
+    touched.push(item);
   });
   save(s);
+  const D=DBX();
+  if(online()&&D.v4saveMistakes&&touched.length) D.v4saveMistakes(touched).catch(()=>{});
 }
 async function mistakesPage(){
   const m=me(); if(!m){location.hash="#/login";return}
+  await sync();
   const s=store(); const list=(s.mistakes[m.id]||[]);
   const courses=await DB.courses(); const lessons=await DB.lessons("*").catch(()=>[]);
   const byCourse={}; list.forEach(x=>{(byCourse[x.course_id]=byCourse[x.course_id]||[]).push(x)});
@@ -71,7 +115,9 @@ async function mistakesPage(){
    <div class="crumb">كل سؤال غلطت فيه، بإجابتك والإجابة الصح. ${list.length?`عندك ${list.length} سؤال.`:""}</div>
    ${list.length?`<div class="stats2" style="margin-bottom:12px"><div class="stat2"><b>${list.length}</b><span>سؤال غلطت فيه</span></div><div class="stat2"><b>${list.filter(x=>x.fixed).length}</b><span>خلصتهم</span></div></div>`:""}
    ${body}</div></main>`,"err");
-  document.querySelectorAll("[data-fix]").forEach(b=>b.onclick=()=>{const s2=store();const it=(s2.mistakes[m.id]||[]).find(x=>x.id===b.dataset.fix);if(it){it.fixed=!it.fixed;save(s2)}mistakesPage()});
+  document.querySelectorAll("[data-fix]").forEach(b=>b.onclick=async()=>{const s2=store();const it=(s2.mistakes[m.id]||[]).find(x=>x.id===b.dataset.fix);
+    if(it){it.fixed=!it.fixed;save(s2);const D=DBX();if(online()&&D.v4fixMistake) D.v4fixMistake(it.id,it.fixed).catch(()=>{})}
+    mistakesPage()});
 }
 
 /* ---------- ترتيبك ---------- */
@@ -106,7 +152,7 @@ async function rankPage(){
 /* ---------- الحصص اللايف ---------- */
 function lives(){return store().lives.slice().sort((a,b)=>a.at-b.at)}
 async function livePage(){
-  const m=me(); const s=store(); const all=lives(); const now=Date.now();
+  const m=me(); await sync(); const s=store(); const all=lives(); const now=Date.now();
   const next=all.find(x=>x.at>now-30*60000);
   const courses=await DB.courses();
   const card=(x,big)=>{
@@ -178,10 +224,25 @@ function mkCode(kind){let s="";for(let i=0;i<8;i++)s+=CA[Math.floor(Math.random(
 function codes(){return store().codes}
 function codeState(c){if(c.used_by)return "used";if(c.expires_at&&+c.expires_at<Date.now())return "expired";return "new"}
 const CST={new:["متاح","ok"],used:["مستخدم",""],expired:["منتهي","bad"]};
-function genCodes(o){const s=store();const out=[];for(let i=0;i<(o.count||1);i++){const c={id:uid(),code:mkCode(o.kind),kind:o.kind||"course",course_id:o.course_id||"",plan:o.plan||"",months:+o.months||0,amount:+o.amount||0,expires_at:o.expires_at||null,created_at:Date.now(),used_by:null,used_at:null};s.codes.push(c);out.push(c)}save(s);return out}
-function redeemCode(sid,raw){
-  const s=store();const val=String(raw||"").trim().toUpperCase().replace(/\s+/g,"");
+async function genCodes(o){
+  const D=DBX();
+  if(online()&&D.v4genCodes){
+    await D.v4genCodes(o);
+    await sync(true);
+    return V4.codes().slice(0,Math.min(200,Math.max(1,+o.count||1)));
+  }
+  const s=store();const out=[];for(let i=0;i<(o.count||1);i++){const c={id:uid(),code:mkCode(o.kind),kind:o.kind||"course",course_id:o.course_id||"",plan:o.plan||"",months:+o.months||0,amount:+o.amount||0,expires_at:o.expires_at||null,created_at:Date.now(),used_by:null,used_at:null};s.codes.push(c);out.push(c)}save(s);return out}
+async function redeemCode(sid,raw){
+  const val=String(raw||"").trim().toUpperCase().replace(/\s+/g,"");
   if(!val)throw "اكتب الكود الأول";
+  const D=DBX();
+  if(online()&&D.v4redeem){
+    const r=await D.v4redeem(val);
+    await sync(true);
+    if(r&&r.kind==="wallet") return {amount:r.amount,balance:r.balance};
+    return {course_id:r&&r.course_id,months:r&&r.months,expires_at:r&&r.expires_at};
+  }
+  const s=store();
   const c=s.codes.find(x=>String(x.code).toUpperCase()===val);
   if(!c)throw "الكود غلط، اتأكد منه";
   const st=codeState(c);
@@ -200,7 +261,7 @@ function exportCodes(list,label){
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="codes-"+label+"-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();a.remove();
 }
 
-window.V4={wallet,walletAdd,walletPage,recordMistakes,mistakesPage,rankPage,livePage,searchPage,supportPage,lives,store,save,uid,money,num,dstr,codes,codeState,genCodes,redeemCode,exportCodes,wire:null};
+window.V4={wallet,walletAdd,walletPage,recordMistakes,mistakesPage,rankPage,livePage,searchPage,supportPage,lives,store,save,uid,money,num,dstr,codes,codeState,genCodes,redeemCode,exportCodes,sync,addLive,delLive,wire:null};
 })();
 // ===== v4: تبويبات المدرس الجديدة =====
 (function(){
@@ -218,6 +279,7 @@ window.XT=window.XT||{};
 
 /* ---- أكواد الاشتراك ---- */
 XT.codes=async(arg,cs)=>{
+  await V.sync();
   const list=V.codes().slice().reverse();
   const now=Date.now();
   const cnt={new:0,used:0,expired:0};list.forEach(c=>cnt[V.codeState(c)]++);
@@ -247,6 +309,7 @@ XT.codes=async(arg,cs)=>{
 
 /* ---- الحصص اللايف ---- */
 XT.live=async(arg,cs)=>{
+  await V.sync();
   const all=V.lives().slice().sort((a,b)=>b.at-a.at);
   const fmt=t=>new Date(t).toLocaleString("ar-EG",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
   return `<div class="card" style="margin-bottom:12px"><h3 style="font-size:15px;margin-bottom:8px">حصة لايف جديدة</h3>
@@ -320,9 +383,9 @@ V.wire=function(tab,arg,cs){
     const ty=$("ktype");
     if(ty)ty.onchange=()=>{$("kcourseWrap").style.display=ty.value==="wallet"?"none":"";$("kamtWrap").style.display=ty.value==="wallet"?"":"none"};
     const go=$("kgo");
-    if(go)go.onclick=()=>{
+    if(go)go.onclick=async()=>{
       const kind=$("ktype").value;const n=Math.min(200,Math.max(1,+$("kn").value||1));
-      const out=V.genCodes({kind,course_id:kind==="wallet"?"":$("kc").value,months:+$("km").value,amount:kind==="wallet"?+$("kamt").value:0,expires_at:$("kexp").value?new Date($("kexp").value+"T23:59:59").getTime():null,count:n});
+      let out=[];try{out=await V.genCodes({kind,course_id:kind==="wallet"?"":$("kc").value,months:+$("km").value,amount:kind==="wallet"?+$("kamt").value:0,expires_at:$("kexp").value?new Date($("kexp").value+"T23:59:59").getTime():null,count:n})}catch(e){toast(String(e));return}
       toast("اتعملت "+n+" كود");window.APP.route();
       const box=$("kgout");if(box)box.innerHTML=`<div class="card" style="border-color:var(--line2)"><b style="font-size:13px">آخر دفعة (${out.length})</b><div class="chips" style="margin-top:8px">${out.map(c=>`<span class="codechip">${esc(c.code)}</span>`).join("")}</div><div class="row" style="margin-top:8px"><button class="btn sm" id="kgcopy">انسخ الدفعة</button><button class="btn sm ghost" id="kgexp">تصدير ملف</button></div></div>`;
       const cp=$("kgcopy");if(cp)cp.onclick=()=>{navigator.clipboard.writeText(out.map(c=>c.code).join("\n")).then(()=>toast("اتنسخت")).catch(()=>toast("النسخ مش متاح"))};
@@ -338,13 +401,14 @@ V.wire=function(tab,arg,cs){
   }
   if(tab==="live"){
     const add=$("lvAdd");
-    if(add)add.onclick=()=>{
+    if(add)add.onclick=async()=>{
       const t=$("lvT").value.trim();const at=$("lvAt").value;
       if(!t){toast("اكتب عنوان الحصة");return}
       if(!at){toast("اختار الميعاد");return}
-      const s=V.store();s.lives.push({id:V.uid(),title:t,at:new Date(at).getTime(),link:$("lvL").value.trim(),course_id:$("lvC").value||""});V.save(s);toast("اتضافت الحصة");window.APP.route();
+      try{await V.addLive({title:t,at:new Date(at).getTime(),link:$("lvL").value.trim(),course_id:$("lvC").value||""})}catch(e){toast(String(e));return}
+      toast("اتضافت الحصة");window.APP.route();
     };
-    document.querySelectorAll("[data-lvd]").forEach(b=>b.onclick=()=>{const s=V.store();s.lives=s.lives.filter(x=>x.id!==b.dataset.lvd);V.save(s);toast("اتشالت");window.APP.route()});
+    document.querySelectorAll("[data-lvd]").forEach(b=>b.onclick=async()=>{try{await V.delLive(b.dataset.lvd)}catch(e){toast(String(e));return}toast("اتشالت");window.APP.route()});
   }
   if(tab==="students"&&!arg){
     const q=$("sq"),g=$("sg"),ss=$("ss");
