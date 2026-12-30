@@ -590,7 +590,7 @@ async function plansPage(){
       ${plans.length?`<div class="grid g2" style="gap:8px;margin-top:10px">${plans.map(p=>`<div class="card" style="padding:10px"><b style="font-size:13.5px">${esc(p.label||"")}</b><div class="mini">${p.months?esc(String(p.months))+" شهر":""}</div><span class="pill gold">${esc(p.price||"")}</span></div>`).join("")}</div>`
         :c.price?`<div class="mini" style="margin-top:8px">السعر: <b>${esc(c.price)}</b></div>`:`<div class="mini" style="margin-top:8px">السعر بيتحدد من المستر.</div>`}
       <div class="row" style="margin-top:12px"><a class="btn sm" href="#/course/${esc(c.id)}">ادخل الكورس</a>
-        ${C.WHATSAPP?`<a class="btn sm ghost" target="_blank" rel="noopener" href="${wa(esc(C.WHATSAPP),"أهلاً "+C.TEACHER_NAME+"، عايز أشترك في كورس "+ (c.title||""))}">اطلب الكود على واتساب</a>`:""}</div></div>`;
+        ${C.WHATSAPP?`<a class="btn sm ghost" target="_blank" rel="noopener" href="${wa(esc(C.WHATSAPP),"أهلاً "+C.TEACHER_NAME+"، عايز أشترك في "+ (c.title||"الكورس"))}">اطلب الكود على واتساب</a>`:""}</div></div>`;
   };
   shell(`<main class="page"><div class="wrap">
     <div class="sh"><span class="eyebrow">الاشتراك</span><h2>اختار كورسك</h2>
