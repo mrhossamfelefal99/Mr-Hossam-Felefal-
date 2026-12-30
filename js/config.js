@@ -23,7 +23,7 @@ window.CONFIG = {
 
   // --- التواصل والدفع ---
   WHATSAPP: "",                          // رقم واتساب المدرس دولي بدون + (مثال 201012345678)
-  PAYMENT_INFO: "الدفع بفودافون كاش أو إنستاباي، وبعد التحويل بتستلم كود التفعيل على واتساب.",
+  PAYMENT_INFO: "الدفع بكود فتح الكورس: بتدفع للمدرس أو السنتر، وتستلم كود، وتكتبه في صفحة الكورس فيفتح على طول.",
   // --- الدعم (اختياري، بيظهر في الفوتر) ---
   SUPPORT: { HOTLINE: "", FACEBOOK: "", GROUP: "" },   // خط ساخن، صفحة فيسبوك، جروب الطلاب
 
@@ -31,8 +31,8 @@ window.CONFIG = {
   TESTIMONIALS: [],   // كل رأي: ["الاسم","النص","رابط صورة (اختياري)"]
 
   // --- الباك إند (Supabase) - يتملى في مرحلة الربط ---
-  SUPABASE_URL: "",
-  SUPABASE_ANON_KEY: "",
+  SUPABASE_URL: "https://wggtgqvgkwxdjsjiuims.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_qHyW-rEycuVNpUz2lVgxqg_zUhylXlA",
 
   // --- تقني ---
   STORAGE_KEY: "hossam_felefal_v1",      // غيّره لكل عميل (حروف إنجليزي فقط)
