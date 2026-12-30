@@ -324,6 +324,17 @@ async function quiz(id){
   intro();
 }
 
+
+/* كل الصفوف في اختيار التسجيل، مجموعة ابتدائي / إعدادي / ثانوي */
+function gradeOptions(){
+  const g=C.GRADES||[], groups=C.GRADE_GROUPS||[];
+  if(!groups.length) return g.map(x=>`<option>${esc(x)}</option>`).join("");
+  return groups.map(([label,from,to])=>{
+    const list=g.slice(from,to); if(!list.length) return "";
+    return `<optgroup label="${esc(label)}">${list.map(x=>`<option>${esc(x)}</option>`).join("")}</optgroup>`;
+  }).join("");
+}
+
 async function authPage(mode){
   const su=mode==="signup";
   const pts=[["شرح منظم","كل درس بترتيبه، وتكمل من حيث وقفت"],["كويزات بتتصحح فوراً","وتغلطاتك بتتجمع في بنك الأخطاء"],["متابعة لولي الأمر","لينك خاص بتقدمك ودرجاتك"]];
@@ -338,7 +349,7 @@ async function authPage(mode){
      ${su?`<label class="f">الاسم الثلاثي</label><input class="inp" id="nm" autocomplete="name" placeholder="مثال: أحمد محمد علي" required>`:""}
      <label class="f">رقم الموبايل</label><input class="inp" id="ph" inputmode="numeric" autocomplete="tel" dir="ltr" placeholder="01xxxxxxxxx" required>
      ${su?`<label class="f">رقم موبايل ولي الأمر <span class="mini">(اختياري - لمتابعة تقدمك)</span></label><input class="inp" id="pp" inputmode="numeric" dir="ltr" placeholder="01xxxxxxxxx">
-     <label class="f">الصف الدراسي</label><select class="inp" id="gr"><option value="">اختار الصف</option>${(C.GRADES||[]).map(g=>`<option>${esc(g)}</option>`).join("")}</select>`:""}
+     <label class="f">الصف الدراسي</label><select class="inp" id="gr"><option value="">اختار الصف</option>${gradeOptions()}</select>`:""}
      <label class="f">الباسورد</label><div class="pww"><input class="inp" id="pw" type="password" autocomplete="${su?"new-password":"current-password"}" dir="ltr" placeholder="••••••" required><button type="button" class="pwe" id="pwe" aria-label="إظهار كلمة السر" title="إظهار كلمة السر"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
      ${su?`<div id="cw" style="display:none"><label class="f">كود التحقق</label><input class="inp" id="vc" inputmode="numeric" dir="ltr" maxlength="6" placeholder="000000" autocomplete="one-time-code"><div class="smsnote"><span>ⓘ</span><span>الرسائل النصية لسه مش متوصلة بشركة SMS. في وضع التجربة الكود بيظهر هنا على الشاشة.</span></div><p class="mini" id="ch" style="margin-top:6px"></p></div>`:""}
      <div id="em"></div>
