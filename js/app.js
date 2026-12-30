@@ -567,6 +567,25 @@ async function route(){
   }catch(e){console.error(e);shell(`<main class="page"><div class="wrap"><div class="err">حصل خطأ، جرب تاني.</div></div></main>`,"")}
 }
 window.addEventListener("hashchange",route);
-if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+/* --- تحديث ذاتي: أي بناء جديد ياخد مكانه من غير ما المستخدم يمسح أي حاجة --- */
+if("serviceWorker" in navigator){
+  let RELOADED=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{
+    if(RELOADED) return; RELOADED=true; location.reload();
+  });
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>{
+    const ask=w=>{try{w.postMessage({type:"SKIP_WAITING"})}catch(e){}};
+    if(reg.waiting) ask(reg.waiting);
+    reg.addEventListener("updatefound",()=>{
+      const nw=reg.installing;
+      if(!nw) return;
+      nw.addEventListener("statechange",()=>{ if(nw.state==="installed") ask(nw); });
+    });
+    const check=()=>{ try{reg.update()}catch(e){} };
+    check();
+    setInterval(check,60*60*1000);
+    document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") check(); });
+  }).catch(()=>{});
+}
 })();
 
