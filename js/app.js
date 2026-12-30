@@ -187,6 +187,7 @@ async function course(id){
     payBlock=`<div class="card" style="margin-bottom:16px"><h3>اشترك بالتحويل</h3><p class="mini" style="margin:6px 0 10px;white-space:pre-wrap">${esc(C.PAYMENT_INFO||"")}</p>
     ${pend?`<div class="okmsg">طلبك وصل (رقم التحويل ${esc(pend.reference)}${pend.plan?" - "+esc(pend.plan):""}) وفي انتظار موافقة المدرس. هيتفتحلك الكورس أول ما يتراجع.</div>`:`${rej&&!pend?`<div class="err">آخر طلب اترفض، راجع رقم التحويل وابعت تاني أو كلم المدرس.</div>`:""}${planHtml}<form id="pf"><label class="f">رقم أو مرجع التحويل</label><input class="inp" id="pref" required minlength="3" maxlength="80"><label class="f">المبلغ المحوّل (اختياري)</label><input class="inp" id="pamt" maxlength="40"><label class="f">ملاحظة (اختياري)</label><input class="inp" id="pnote" maxlength="200"><div id="pm"></div><button class="btn" style="margin-top:12px">ابعت طلب التفعيل</button></form>`}</div>`}
   const doneN=ls.filter(l=>pr.some(p=>p.lesson_id===l.id)).length;
+  if(me&&window.V4.sync) await window.V4.sync();
   const wal=me?window.V4.wallet(me.id):null;
   const planPrice=plans.length?window.V4.num(plans[0].price):window.V4.num(c.price);
   const canWallet=me&&!en&&!DB.isStaff()&&!c.is_free&&wal&&wal.bal>=planPrice&&planPrice>0;
@@ -213,8 +214,8 @@ async function course(id){
   document.querySelectorAll('[data-lock="1"]').forEach(a=>a.onclick=()=>toast(a.dataset.soon==="1"?"الدرس ده هيتفتح في ميعاده":"فعّل الكورس بالكود الأول "));
   const pf=document.getElementById("pf"); if(pf) pf.onsubmit=async e=>{e.preventDefault();try{const rp=document.querySelector('input[name="plan"]:checked');const plan=rp?plans[+rp.value]:null;
       await DB.requestPayment(id,document.getElementById("pref").value,(document.getElementById("pamt").value||(plan&&plan.price)||""),document.getElementById("pnote").value,plan?plan.label:"");toast("اتبعت طلب التفعيل");course(id)}catch(x){document.getElementById("pm").innerHTML=`<div class="err">${esc(String(x))}</div>`}};
-  const wp=document.getElementById("wp"); if(wp) wp.onclick=async()=>{try{window.V4.walletAdd(me.id,planPrice,"اشتراك "+(plans.length?plans[0].label:c.title),"out");await DB.t_grant(me.id,id,plans.length&&plans[0].months?plans[0].months*30:30);toast("تم الاشتراك من رصيدك");course(id)}catch(x){toast(String(x))}};
-  const rf=document.getElementById("rf"); if(rf) rf.onsubmit=async e=>{e.preventDefault();try{const r=window.V4.redeemCode(me.id,document.getElementById("code").value);toast(r.amount?("اتشحن رصيدك "+window.V4.money(r.amount)):"تم فتح الكورس ");course(id)}catch(x){document.getElementById("rm").innerHTML=`<div class="err">${esc(x)}</div>`}};
+  const wp=document.getElementById("wp"); if(wp) wp.onclick=async()=>{try{await DB.payFromWallet(id,0);toast("تم الاشتراك من رصيدك");course(id)}catch(x){toast(String(x))}};
+  const rf=document.getElementById("rf"); if(rf) rf.onsubmit=async e=>{e.preventDefault();try{const r=await window.V4.redeemCode(me.id,document.getElementById("code").value);toast(r.amount?("اتشحن رصيدك "+window.V4.money(r.amount)):"تم فتح الكورس ");course(id)}catch(x){document.getElementById("rm").innerHTML=`<div class="err">${esc(x)}</div>`}};
 }
 
 const cmHtml=cm=>{const top=cm.filter(x=>!x.parent_id),one=x=>`<div class="q-item" style="${x.hidden?"opacity:.55":""}"><div class="mini"><b>${esc(x.author||"")}</b>${x.staff?` <span class="pill gold">فريق المدرس</span>`:""} - ${fdate(x.at)}${x.hidden?" (مخفي)":""}</div><p style="margin:4px 0;white-space:pre-wrap">${esc(x.body)}</p>${DB.isStaff()?`<button class="btn sm ghost" data-hide="${x.id}" data-v="${x.hidden?0:1}">${x.hidden?"إظهار":"إخفاء"}</button>`:""}</div>`;
