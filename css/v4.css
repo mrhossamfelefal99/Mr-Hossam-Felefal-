@@ -373,3 +373,8 @@ footer{padding:26px 0 0;font-size:13px}
 .pww .pwe{position:absolute;left:6px;right:auto;top:50%;transform:translateY(-50%);width:36px;height:36px;
   display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:#8b98ad;cursor:pointer}
 .pww .pwe:hover,.pww .pwe.on{color:var(--gold);background:rgba(232,184,74,.10)}
+
+/* ===== bell + notification dot (v20) ===== */
+.bell{position:relative}
+.bell .dot{position:absolute;top:7px;inset-inline-end:7px;width:8px;height:8px;border-radius:50%;
+  background:#e0245e;box-shadow:0 0 0 2px var(--surface)}

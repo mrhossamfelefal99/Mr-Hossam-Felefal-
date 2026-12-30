@@ -36,6 +36,7 @@ function shell(inner,active){
    ${teacher?`<a href="#/teacher" class="hide-m ${active==="teacher"?"on":""}">${DB.role()==="owner"?"لوحة المدرس":"لوحة الفريق"}</a>`:""}
   </nav>
   <div class="hact">
+   <a class="ibtn bell" href="#/new" id="bell" aria-label="الجديد" title="الجديد"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 10-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M13.7 20a2 2 0 01-3.4 0"/></svg><i class="dot" id="beldot" hidden></i></a>
    <a class="ibtn" href="#/search" aria-label="بحث"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></a>
    <button id="th" class="ibtn" aria-label="الوضع الليلي" title="الوضع الليلي">◐</button>
    ${me||teacher?`<button class="ibtn" id="lo" aria-label="خروج" title="خروج"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 17l5-5-5-5M20 12H9M12 4H6a2 2 0 00-2 2v12a2 2 0 002 2h6"/></svg></button>`:`<a class="ibtn" href="#/login" aria-label="دخول" style="width:auto;padding:0 12px;font-size:13px;font-weight:700">دخول</a>`}
@@ -73,7 +74,7 @@ const footer=()=>{const S_=SUP();const sup=[];
  if(S_.HOTLINE)sup.push(`<a class="sup" dir="ltr" href="tel:${esc(S_.HOTLINE)}"><i>☎</i><div dir="rtl">الخط الساخن<div class="mini">${esc(S_.HOTLINE)}</div></div></a>`);
  if(safeUrl(S_.FACEBOOK))sup.push(`<a class="sup" target="_blank" rel="noopener" href="${esc(safeUrl(S_.FACEBOOK))}"><i>f</i><div>فيسبوك<div class="mini">صفحة المدرس</div></div></a>`);
  if(safeUrl(S_.GROUP))sup.push(`<a class="sup" target="_blank" rel="noopener" href="${esc(safeUrl(S_.GROUP))}"><i>◎</i><div>جروب الطلاب<div class="mini">أسئلة ومناقشات</div></div></a>`);
- return `<footer>${sup.length?`<div class="wrap" style="margin-bottom:22px"><div class="support-grid">${sup.join("")}</div></div>`:""}<div class="wrap fgrid"><div><b class="fb">${esc(C.BRAND)}</b><p>${esc(C.BIO||"")}</p></div><div><h4>روابط</h4><a href="#/">الرئيسية</a><a href="#/courses">الكورسات</a><a href="#/live">الحصص اللايف</a><a href="#/search">بحث</a><a href="#/leaderboard">المتصدرين</a><a href="#/store">المتجر</a><a href="#/verify">التحقق من شهادة</a><a href="#/support">الدعم</a></div><div><h4>تواصل</h4><span>${esc(C.TEACHER_NAME)}</span>${(C.SUBJECTS||[]).length?`<span>${esc(C.SUBJECTS.join(" - "))}${C.GRADE?" - "+esc(C.GRADE):""}</span>`:""}${C.WHATSAPP?`<a target="_blank" rel="noopener" href="${wa(esc(C.WHATSAPP),"أهلاً")}">واتساب</a>`:""}${S_.HOTLINE?`<a dir="ltr" href="tel:${esc(S_.HOTLINE)}">${esc(S_.HOTLINE)}</a>`:""}</div></div><div class="wrap fcopy">جميع الحقوق محفوظة ${new Date().getFullYear()} - ${esc(C.BRAND)}</div>${["","#","#/"].includes(location.hash)?`<div class="wrap fteacher"><a href="#/teacher-login">دخول المدرس</a></div>`:""}</footer>`};
+ return `<footer>${sup.length?`<div class="wrap" style="margin-bottom:22px"><div class="support-grid">${sup.join("")}</div></div>`:""}<div class="wrap fgrid"><div><b class="fb">${esc(C.BRAND)}</b><p>${esc(C.BIO||"")}</p></div><div><h4>روابط</h4><a href="#/">الرئيسية</a><a href="#/courses">الكورسات</a><a href="#/live">الحصص اللايف</a><a href="#/search">بحث</a><a href="#/schedule">المواعيد</a><a href="#/plans">الاشتراك</a><a href="#/leaderboard">المتصدرين</a><a href="#/store">المتجر</a><a href="#/verify">التحقق من شهادة</a><a href="#/support">الدعم</a></div><div><h4>تواصل</h4><span>${esc(C.TEACHER_NAME)}</span>${(C.SUBJECTS||[]).length?`<span>${esc(C.SUBJECTS.join(" - "))}${C.GRADE?" - "+esc(C.GRADE):""}</span>`:""}${C.WHATSAPP?`<a target="_blank" rel="noopener" href="${wa(esc(C.WHATSAPP),"أهلاً")}">واتساب</a>`:""}${S_.HOTLINE?`<a dir="ltr" href="tel:${esc(S_.HOTLINE)}">${esc(S_.HOTLINE)}</a>`:""}</div></div><div class="wrap fcopy">جميع الحقوق محفوظة ${new Date().getFullYear()} - ${esc(C.BRAND)}</div>${["","#","#/"].includes(location.hash)?`<div class="wrap fteacher"><a href="#/teacher-login">دخول المدرس</a></div>`:""}</footer>`};
 
 // ---------- الصفحات ----------
 async function lastLesson(){
@@ -135,7 +136,8 @@ async function home(){
   ${safeUrl(C.LIVE_LINK)?`<section class="block" style="padding-bottom:0"><div class="wrap"><div class="card" style="border-color:#e0245e"><div class="row"><b>لايف دلوقتي: ${esc(C.LIVE_TITLE||"حصة لايف")}</b><span class="sp"></span>${C.LIVE_AT?`<span class="mini">${esc(C.LIVE_AT)}</span>`:""}<a class="btn sm" target="_blank" rel="noopener" href="${esc(safeUrl(C.LIVE_LINK))}">ادخل الحصة</a></div></div></div></section>`:""}
   ${resume?`<section class="block" style="padding-bottom:0"><div class="wrap"><div class="card" style="border-color:var(--ok)"><div class="row"><b>كمّل من حيث وقفت: ${esc(resume.title)}</b><span class="sp"></span><a class="btn sm" href="#/lesson/${resume.id}">كمّل</a><a class="btn sm ghost" href="#/plan">خطتي</a></div></div></div></section>`:""}
   ${(C.SCHEDULE&&C.SCHEDULE.length)?`<section class="block" style="padding-bottom:0"><div class="wrap"><div class="card" style="border-color:var(--gold)"><h3>مواعيد الحصص</h3>${C.SCHEDULE.map(r=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(r[0]||"")}</b><span class="mini">${esc(r[1]||"")}</span><span class="sp"></span><span class="mini">${esc(r[2]||"")}${r[3]?" - "+esc(r[3]):""}</span></div>`).join("")}</div></div></section>`:""}
-  <section class="block" style="padding-bottom:0"><div class="wrap"><div class="card"><div class="row"><b>مكتبة المراجعات المجانية</b><span class="sp"></span><a class="btn sm" href="#/revisions">افتح</a></div><div class="mini">كل مراجعة بفيديو وملف PDF تحمّله وتذاكر منه، من غير ما تسجل.</div></div></div></section>
+  <section class="block" style="padding-bottom:0"><div class="wrap"><div class="card" style="margin-bottom:10px"><div class="row"><b>المواعيد</b><span class="sp"></span><a class="btn sm" href="#/schedule">شوف</a></div><div class="mini">الحصص الأسبوعية والمحاضرات اللي نازلة قريب.</div></div>
+<div class="card"><div class="row"><b>مكتبة المراجعات المجانية</b><span class="sp"></span><a class="btn sm" href="#/revisions">افتح</a></div><div class="mini">كل مراجعة بفيديو وملف PDF تحمّله وتذاكر منه، من غير ما تسجل.</div></div></div></section>
   ${ann.length?`<section class="block" style="padding-bottom:0"><div class="wrap"><div class="card" style="border-color:var(--gold)"><h3>إعلانات</h3>${ann.slice(0,3).map(a=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)">${esc(a.text)} <span class="mini">(${fdate(a.at)})</span>${safeUrl(a.link)?` <a class="btn sm" href="${esc(safeUrl(a.link))}" target="_blank" rel="noopener">ادخل</a>`:""}</div>`).join("")}</div></div></section>`:""}
   <section class="block" data-sec="bento"><div class="wrap"><div class="sh rv"><span class="eyebrow">المميزات</span><h2>كل اللي محتاجه للمذاكرة في مكان واحد</h2><p class="sub">تجربة مصممة علشان الطالب يفهم ويتابع، وولي الأمر يطمن.</p></div>
    <div class="bento">
@@ -543,6 +545,61 @@ function wireTeacher(tab,arg,cs){
 
 function notFound(){shell(`<main class="page"><div class="wrap"><div class="card empty-state"><h2>الصفحة مش موجودة</h2><br><a class="btn" href="#/">الرئيسية</a></div></div></main>`,"")}
 
+
+/* ================= الجديد (مركز التنبيهات) + خطط الاشتراك ================= */
+const SEEN_KEY="acad_seen_at";
+async function notifItems(){
+  const out=[];
+  try{const an=await DB.announcements();(an||[]).slice(0,20).forEach(a=>out.push({t:"إعلان",title:a.text||"",at:a.at||0,href:safeUrl(a.link)||"",sub:""}))}catch(e){}
+  try{
+    const cs=await DB.courses();
+    for(const c of cs){let ls=[];try{ls=await DB.lessons(c.id)}catch(e){}
+      (ls||[]).filter(l=>l.release_at&&new Date(l.release_at)<=new Date()&&(Date.now()-new Date(l.release_at).getTime())<30*864e5)
+        .forEach(l=>out.push({t:"درس جديد",title:l.title,at:new Date(l.release_at).getTime(),href:"#/lesson/"+l.id,sub:c.title}))}
+  }catch(e){}
+  return out.sort((a,b)=>b.at-a.at).slice(0,40);
+}
+async function refreshBell(){
+  const d=document.getElementById("beldot");if(!d)return;
+  try{const items=await notifItems();const seen=+(localStorage.getItem(SEEN_KEY)||0);
+    const fresh=items.filter(x=>x.at>seen).length;
+    d.hidden=!fresh; if(fresh)d.title=fresh+" جديد";
+  }catch(e){}
+}
+async function notificationsPage(){
+  const items=await notifItems();
+  localStorage.setItem(SEEN_KEY,String(Date.now()));
+  const d=document.getElementById("beldot");if(d)d.hidden=true;
+  const day=t=>{try{return fdate(t)}catch(e){return ""}};
+  shell(`<main class="page"><div class="wrap">
+    <div class="sh"><span class="eyebrow">الجديد</span><h2>كل اللي نزل</h2><p class="sub">الإعلانات والدروس اللي نزلت في آخر 30 يوم.</p></div>
+    ${items.length?items.map(x=>`<a class="card" href="${esc(x.href||"#/new")}" style="display:block;margin-bottom:10px">
+        <div class="row"><span class="pill gold">${esc(x.t)}</span><span class="sp"></span><span class="mini">${esc(day(x.at))}</span></div>
+        <b style="display:block;margin-top:8px;font-size:14.5px">${esc(x.title)}</b>
+        ${x.sub?`<span class="mini">${esc(x.sub)}</span>`:""}</a>`).join("")
+      :`<div class="card empty-state"><h3>مفيش جديد لسه</h3><p class="mini">أول ما ينزل إعلان أو درس هتلاقيه هنا.</p><a class="btn" href="#/courses">شوف الكورسات</a></div>`}
+  </div></main>`,"");
+  refreshBell();
+}
+async function plansPage(){
+  let cs=[];try{cs=await DB.courses()}catch(e){}
+  const one=c=>{
+    const plans=(c.plans||[]).filter(p=>p&&(p.label||p.price));
+    return `<div class="card" style="margin-bottom:12px">
+      <div class="row"><b>${esc(c.title)}</b><span class="sp"></span>${c.grade?`<span class="pill gold">${esc(c.grade)}</span>`:""}${c.track?`<span class="pill">${esc(c.track)}</span>`:""}</div>
+      ${plans.length?`<div class="grid g2" style="gap:8px;margin-top:10px">${plans.map(p=>`<div class="card" style="padding:10px"><b style="font-size:13.5px">${esc(p.label||"")}</b><div class="mini">${p.months?esc(String(p.months))+" شهر":""}</div><span class="pill gold">${esc(p.price||"")}</span></div>`).join("")}</div>`
+        :c.price?`<div class="mini" style="margin-top:8px">السعر: <b>${esc(c.price)}</b></div>`:`<div class="mini" style="margin-top:8px">السعر بيتحدد من المستر.</div>`}
+      <div class="row" style="margin-top:12px"><a class="btn sm" href="#/course/${esc(c.id)}">ادخل الكورس</a>
+        ${C.WHATSAPP?`<a class="btn sm ghost" target="_blank" rel="noopener" href="${wa(esc(C.WHATSAPP),"أهلاً "+C.TEACHER_NAME+"، عايز أشترك في كورس "+ (c.title||""))}">اطلب الكود على واتساب</a>`:""}</div></div>`;
+  };
+  shell(`<main class="page"><div class="wrap">
+    <div class="sh"><span class="eyebrow">الاشتراك</span><h2>اختار كورسك</h2>
+      <p class="sub">السعر والباقات اللي المستر حددها. تدفع، تستلم كود، والكود يفتح الكورس على طول.</p></div>
+    ${cs.length?cs.map(one).join(""):`<div class="card empty-state"><h3>مفيش كورسات لسه</h3><a class="btn" href="#/">الرئيسية</a></div>`}
+    <div class="card"><h3>إزاي تشترك؟</h3><p class="mini" style="margin-top:6px">${esc(C.PAYMENT_INFO||"")}</p></div>
+  </div></main>`,"");
+}
+
 async function route(){
   if(!$app.innerHTML.trim())$app.innerHTML='<div style="display:grid;place-items:center;min-height:70vh;color:var(--mute)">جاري التحميل...</div>';
   const [st,,sok]=await Promise.all([DB.settings(),refreshMe(),DB.sessionOk()]);
@@ -573,12 +630,16 @@ async function route(){
     if(p==="rank") return V4.rankPage();
     if(p==="live") return V4.livePage();
     if(p==="revisions") return V4.revisionsPage();
+    if(p==="schedule") return V4.schedulePage();
+    if(p==="new") return notificationsPage();
+    if(p==="plans") return plansPage();
     if(p==="search") return V4.searchPage();
     if(p==="support") return V4.supportPage();
     notFound();
   }catch(e){console.error(e);shell(`<main class="page"><div class="wrap"><div class="err">حصل خطأ، جرب تاني.</div></div></main>`,"")}
 }
 window.addEventListener("hashchange",route);
+try{document.addEventListener("DOMContentLoaded",()=>refreshBell())}catch(e){}
 /* --- تحديث ذاتي: أي بناء جديد ياخد مكانه من غير ما المستخدم يمسح أي حاجة --- */
 if("serviceWorker" in navigator){
   let RELOADED=false;

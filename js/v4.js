@@ -281,7 +281,39 @@ async function revisionsPage(){
   </div></main>`,"");
 }
 
-window.V4={revisionsPage,wallet,walletAdd,walletPage,recordMistakes,mistakesPage,rankPage,livePage,searchPage,supportPage,lives,store,save,uid,money,num,dstr,codes,codeState,genCodes,redeemCode,exportCodes,sync,addLive,delLive,wire:null};
+
+/* ---------- المواعيد: جدول الحصص الأسبوعي + المحاضرات اللي نازلة قريب ---------- */
+async function schedulePage(){
+  const wk=(C.SCHEDULE||[]);
+  let soon=[];
+  try{
+    const cs=await DB.courses();
+    for(const c of cs){
+      let ls=[];try{ls=await DB.lessons(c.id)}catch(e){}
+      (ls||[]).filter(l=>l.release_at&&new Date(l.release_at)>new Date()).forEach(l=>soon.push({...l,course:c.title,grade:c.grade}));
+    }
+    soon.sort((a,b)=>new Date(a.release_at)-new Date(b.release_at));
+  }catch(e){}
+  const day=t=>{try{return new Date(t).toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long"})}catch(e){return t}};
+  sh(`<main class="page"><div class="wrap">
+    <div class="sh"><span class="eyebrow">المواعيد</span><h2>ميعاد كل حصة</h2>
+      <p class="sub">الحصص الأسبوعية والمحاضرات اللي نازلة قريب، حسب الصف.</p></div>
+    <div class="card" style="margin-bottom:12px"><h3>الحصص الأسبوعية</h3>
+      ${wk.length?wk.map(r=>`<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line)">
+        <b>${esc(r[0]||"")}</b><span class="mini">${esc(r[1]||"")}</span><span class="sp"></span>
+        <span class="chip-s">${esc(r[2]||"")}</span>${r[3]?`<span class="mini">${esc(r[3])}</span>`:""}</div>`).join(""):
+        `<p class="mini">المواعيد الأسبوعية هتنزل هنا أول ما المستر يحددها.</p>`}
+    </div>
+    <div class="card"><h3>نازل قريب</h3>
+      ${soon.length?soon.map(l=>`<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line)">
+        <div class="rt"><b>${esc(l.title)}</b><span class="mini">${esc(l.course||"")}${l.grade?" - "+esc(l.grade):""}</span></div>
+        <span class="sp"></span><span class="chip-s g">${esc(day(l.release_at))}</span></div>`).join(""):
+        `<p class="mini">مفيش محاضرات محددة بميعاد نزول دلوقتي.</p>`}
+    </div>
+  </div></main>`,"");
+}
+
+window.V4={schedulePage,revisionsPage,wallet,walletAdd,walletPage,recordMistakes,mistakesPage,rankPage,livePage,searchPage,supportPage,lives,store,save,uid,money,num,dstr,codes,codeState,genCodes,redeemCode,exportCodes,sync,addLive,delLive,wire:null};
 })();
 // ===== v4: تبويبات المدرس الجديدة =====
 (function(){
