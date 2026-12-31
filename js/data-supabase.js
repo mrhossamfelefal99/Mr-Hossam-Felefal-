@@ -11,7 +11,7 @@ const emailOf=ph=>"p"+ph+"@students.academy-app.net";
 const ms=t=>t?new Date(t).getTime():0;
 let SES=null;try{SES=JSON.parse(localStorage.getItem(SK))}catch(e){}
 let P=null,TEACH=false,loaded=false,ROLE="student";
-const MAX_UPLOAD=20*1024*1024,MAX_UPLOAD_MB=20;
+const MAX_UPLOAD=50*1024*1024,MAX_UPLOAD_MB=50;
 const b64=s=>btoa(unescape(encodeURIComponent(s)));
 const KK=SK+"_k";let SKEY=localStorage.getItem(KK)||"";
 const newKey=()=>{const u=new Uint8Array(24);crypto.getRandomValues(u);return [...u].map(b=>b.toString(16).padStart(2,"0")).join("")};
@@ -221,11 +221,11 @@ const D={
   async t_orders(){return rpc("staff_orders")},
   async t_setOrder(id,status){return rpc("set_order_status",{p_id:id,p_status:status})},
   async t_analytics(){return rpc("staff_analytics")},
-  // أقصى حجم بيرفعه التخزين نفسه (مقيس على المشروع: 20 ميجا). العميل لازم يطابق الرقم ده بالظبط.
+  // أقصى حجم بيرفعه التخزين نفسه (حد المشروع: 50 ميجا). العميل لازم يطابق الرقم ده بالظبط.
   maxUpload(){return MAX_UPLOAD}, maxUploadMb(){return MAX_UPLOAD_MB},
   async uploadFile(bucket,folder,file){
     if(!file) return "";
-    if(file.size>MAX_UPLOAD) throw "أقصى حجم للملف "+MAX_UPLOAD_MB+" ميجا (ده حد التخزين على الخطة الحالية)";
+    if(file.size>MAX_UPLOAD) throw "أقصى حجم للملف "+MAX_UPLOAD_MB+" ميجا (ده حد التخزين)";
     const safe=(file.name||"file").replace(/[^A-Za-z0-9._-]/g,"_").slice(-60),path=folder+"/"+Date.now()+"-"+safe;
     const single=()=>fetch(URL_+"/storage/v1/object/"+bucket+"/"+path,{method:"POST",headers:Object.assign({apikey:KEY,Authorization:"Bearer "+(SES&&SES.access_token),"Content-Type":file.type||"application/octet-stream"},SKEY?{"x-session-key":SKEY}:{}),body:file});
     // رفع مباشر للتخزين على أجزاء (resumable) - الملف ما بيعديش على أي سيرفر وسيط
@@ -253,7 +253,7 @@ const D={
     try{ return await resumable(); }
     catch(e){
       let r=await single(); if(r.status===401&&await refresh()) r=await single();
-      if(r.status===413) throw "التخزين رفض الملف: أقصى حجم "+MAX_UPLOAD_MB+" ميجا على الخطة الحالية";
+      if(r.status===413) throw "التخزين رفض الملف: أقصى حجم "+MAX_UPLOAD_MB+" ميجا";
       if(!r.ok) throw "تعذر رفع الملف (مسموح فقط لو انت مشترك/مدرس والملف في حدود "+MAX_UPLOAD_MB+" ميجا)";
       return path;
     }},
