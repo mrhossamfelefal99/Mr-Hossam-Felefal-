@@ -260,7 +260,7 @@ async function lesson(id){
      ${me?`<button class="btn ${done?"light":""}" id="dn">${done?"خلصت الدرس (إلغاء)":"علّم إنك خلصت الدرس"}</button>`:isTeacherAccount()?`<span class="pill gold">أنت داخل بحساب المدرس</span>`:`<a class="btn" href="#/login">سجل دخول لحفظ تقدمك</a>`}
      ${safeUrl(l.pdf_url)?`<a class="btn dark" href="${esc(safeUrl(l.pdf_url))}" target="_blank" rel="noopener">حمّل الملف PDF</a>`:""}
      ${(l.files||[]).filter(f=>f&&safeUrl(f.url)).map(f=>`<a class="btn dark" href="${esc(safeUrl(f.url))}" target="_blank" rel="noopener">${esc(f.label||"ملف")}</a>`).join("")}
-     ${l.file_path?`<button class="btn dark" id="lfp">تحميل الملف المرفق</button>`:""}
+     ${l.file_path?((isTeacherAccount()||(me&&(c.is_free||en)))?`<button class="btn dark" id="lfp">تحميل الملف المرفق</button>`:`<span class="mini">الملف المرفق للطلبة المشتركين في الكورس.</span>`):""}
      ${qs.map(q=>`<a class="btn ghost" href="#/quiz/${q.id}">${esc(q.title)}</a>`).join("")}
    </div>
    ${(l.parts||[]).filter(p=>p&&safeUrl(p.url)).length?`<div class="card" style="margin-bottom:16px"><h3 style="margin-bottom:8px">أجزاء الحصة</h3><div class="lesson-list">${(l.parts||[]).filter(p=>p&&safeUrl(p.url)).map((p,i)=>`<a class="lrow" href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener"><span class="n">${i+1}</span><span class="t">${esc(p.title||("جزء "+(i+1)))}</span></a>`).join("")}</div></div>`:""}
