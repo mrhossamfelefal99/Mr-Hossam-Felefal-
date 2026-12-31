@@ -112,8 +112,7 @@ const DEF_FAQ=[["إزاي أشترك في الكورس؟","سجّل حساب ب�
 const DEF_TEST=[["طالبة ثانوي","الشرح منظم والكويزات بتفهمني غلطاتي فوراً. بقيت أذاكر من الموبايل في أي وقت.","assets/s1.jpg"],["طالب ثانوي","أحلى حاجة إني أعيد الدرس كل ما أحتاج، وأسأل وألاقي الرد تحت الدرس.","assets/s2.jpg"],["ولي أمر","لينك المتابعة خلاني أشوف مستوى ابني ودرجاته بدون ما أسأل كل شوية.",""]];
 function reveal(){const els=document.querySelectorAll(".rv");if(!("IntersectionObserver" in window)||localStorage.acad_noanim==="1"||matchMedia("(prefers-reduced-motion:reduce)").matches){els.forEach(e=>e.classList.add("in"));document.querySelectorAll("[data-n]").forEach(e=>e.textContent=e.dataset.n);return}
  const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add("in");io.unobserve(x.target)}}),{threshold:.12});els.forEach(e=>io.observe(e));
- const cio=new IntersectionObserver(es=>es.forEach(x=>{if(!x.isIntersecting)return;cio.unobserve(x.target);const el=x.target,t=+el.dataset.n,s=performance.now();(function f(n){const p=Math.min(1,(n-s)/1100);el.textContent=Math.round(t*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)})(s)}),{threshold:.6});
- document.querySelectorAll("[data-n]").forEach(e=>cio.observe(e))}
+}
 async function home(){
   const cs=await DB.courses();const ann=await DB.announcements();const resume=me?await lastLesson():null;
   let nl=0;for(const c of cs){try{nl+=(await DB.lessons(c.id)).length}catch(e){}}
@@ -134,7 +133,7 @@ async function home(){
       <div class="chip c3"><i>${ic("play",20)}</i><div><b>كمّل من حيث وقفت</b><span>الدرس التالي</span></div></div></div>
   </div></section>
   <section class="band" data-sec="band"><div class="wrap"><div class="in">
-    <div><b data-n="${cs.length}">0</b><span>كورس متاح</span></div><div><b data-n="${nl}">0</b><span>درس ومحتوى</span></div><div><b>24/7</b><span>متاح في أي وقت</span></div><div><b>100%</b><span>على الموبايل</span></div></div></div></section>
+    <div><b data-n="${cs.length}">${cs.length}</b><span>كورس متاح</span></div><div><b data-n="${nl}">${nl}</b><span>درس ومحتوى</span></div><div><b>24/7</b><span>متاح في أي وقت</span></div><div><b>100%</b><span>على الموبايل</span></div></div></div></section>
   ${safeUrl(C.LIVE_LINK)?`<section class="block" style="padding-bottom:0"><div class="wrap"><div class="card" style="border-color:#e0245e"><div class="row"><b>لايف دلوقتي: ${esc(C.LIVE_TITLE||"حصة لايف")}</b><span class="sp"></span>${C.LIVE_AT?`<span class="mini">${esc(C.LIVE_AT)}</span>`:""}<a class="btn sm" target="_blank" rel="noopener" href="${esc(safeUrl(C.LIVE_LINK))}">ادخل الحصة</a></div></div></div></section>`:""}
   ${resume?`<section class="block" style="padding-bottom:0"><div class="wrap"><div class="card" style="border-color:var(--ok)"><div class="row"><b>كمّل من حيث وقفت: ${esc(resume.title)}</b><span class="sp"></span><a class="btn sm" href="#/lesson/${resume.id}">كمّل</a><a class="btn sm ghost" href="#/plan">خطتي</a></div></div></div></section>`:""}
   ${(C.SCHEDULE&&C.SCHEDULE.length)?`<section class="block" style="padding-bottom:0"><div class="wrap"><div class="card" style="border-color:var(--gold)"><h3>مواعيد الحصص</h3>${C.SCHEDULE.map(r=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(r[0]||"")}</b><span class="mini">${esc(r[1]||"")}</span><span class="sp"></span><span class="mini">${esc(r[2]||"")}${r[3]?" - "+esc(r[3]):""}</span></div>`).join("")}</div></div></section>`:""}
