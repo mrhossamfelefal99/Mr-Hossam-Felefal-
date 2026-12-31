@@ -257,7 +257,7 @@ async function lesson(id){
    <h1 class="pt">${esc(l.title)}</h1>
    <div class="player ${v||dv?"":"empty"}">${dv?`<iframe src="https://drive.google.com/file/d/${dv}/preview" allow="autoplay;fullscreen" allowfullscreen loading="lazy" title="${esc(l.title)}"></iframe>`:v?`<iframe src="https://www.youtube-nocookie.com/embed/${v}?rel=0&modestbranding=1" allow="accelerometer;encrypted-media;picture-in-picture;fullscreen" allowfullscreen loading="lazy" title="${esc(l.title)}"></iframe>`:"الفيديو هيتضاف قريب "}${(v||dv)&&me?`<div class="wm">${esc(me.phone)}</div>`:""}</div>
    <div class="row" style="margin:16px 0">
-     ${me?`<button class="btn ${done?"light":""}" id="dn">${done?"خلصت الدرس (إلغاء)":"علّم إنك خلصت الدرس"}</button>`:`<a class="btn" href="#/login">سجل دخول لحفظ تقدمك</a>`}
+     ${me?`<button class="btn ${done?"light":""}" id="dn">${done?"خلصت الدرس (إلغاء)":"علّم إنك خلصت الدرس"}</button>`:isTeacherAccount()?`<span class="pill gold">أنت داخل بحساب المدرس</span>`:`<a class="btn" href="#/login">سجل دخول لحفظ تقدمك</a>`}
      ${safeUrl(l.pdf_url)?`<a class="btn dark" href="${esc(safeUrl(l.pdf_url))}" target="_blank" rel="noopener">حمّل الملف PDF</a>`:""}
      ${(l.files||[]).filter(f=>f&&safeUrl(f.url)).map(f=>`<a class="btn dark" href="${esc(safeUrl(f.url))}" target="_blank" rel="noopener">${esc(f.label||"ملف")}</a>`).join("")}
      ${l.file_path?`<button class="btn dark" id="lfp">تحميل الملف المرفق</button>`:""}
@@ -270,7 +270,7 @@ async function lesson(id){
     ${me||isTeacherAccount()?`<form id="cmf"><textarea class="inp" id="cmt" maxlength="500" placeholder="اكتب تعليقك أو ملاحظتك..." required></textarea><button class="btn sm" style="margin-top:10px">نشر التعليق</button></form>`:`<p class="mini">سجل دخول علشان تكتب تعليق.</p>`}
     <div style="margin-top:12px">${cmHtml(cm)}</div></div>
    <div class="card"><h3 style="margin-bottom:8px">اسأل المدرس عن الدرس</h3>
-    ${me?`<form id="qf"><textarea class="inp" id="qt" placeholder="اكتب سؤالك هنا..." required></textarea><button class="btn" style="margin-top:10px">ابعت السؤال</button></form>`:`<p class="mini">سجل دخول علشان تبعت سؤال.</p>`}
+    ${me?`<form id="qf"><textarea class="inp" id="qt" placeholder="اكتب سؤالك هنا..." required></textarea><button class="btn" style="margin-top:10px">ابعت السؤال</button></form>`:isTeacherAccount()?`<p class="mini">الأسئلة اللي الطلبة بيبعتوها بتوصلك في لوحة المدرس.</p>`:`<p class="mini">سجل دخول علشان تبعت سؤال.</p>`}
     <div style="margin-top:14px">${mq.map(q=>`<div class="q-item"><b>سؤالك:</b> ${esc(q.text)}${q.answer?`<div class="a"><b>رد المدرس:</b> ${esc(q.answer)}</div>`:`<div class="mini" style="margin-top:6px">في انتظار الرد</div>`}</div>`).join("")}</div></div>
   </div></main>${footer()}`,"courses");
   const cmf=document.getElementById("cmf"); if(cmf) cmf.onsubmit=async e=>{e.preventDefault();try{await DB.postComment(l.id,document.getElementById("cmt").value.trim(),null);toast("تم النشر");lesson(id)}catch(x){toast(String(x))}};
