@@ -18,6 +18,8 @@ function applyTheme(){const r=document.documentElement.style;const p=C.COLOR_PRI
  if(C.RADIUS!==undefined&&C.RADIUS!==""&&!isNaN(+C.RADIUS))r.setProperty("--r",Math.max(0,Math.min(32,+C.RADIUS))+"px");else r.removeProperty("--r");
  if(C.FAVICON_URL&&safeUrl(C.FAVICON_URL)){let l=document.querySelector("link[rel=icon]");if(!l){l=document.createElement("link");l.rel="icon";document.head.appendChild(l)}l.href=safeUrl(C.FAVICON_URL)}
  document.title=C.BRAND+" | "+(C.GRADE||"");const m=document.querySelector('meta[name=theme-color]');if(m)m.content=p}
+/* صلاحية المدرس: الدور جاي من السيرفر (my_role)، مش من فلاج محلي */
+const isTeacherAccount=()=>{try{return DB.isStaff()&&DB.role()!=="student"}catch(e){return false}};
 window.APP={applyTheme,safeUrl,esc,toast,ytId,fdate,wa,intl,C,DB,shell:null,getMe:()=>me,route:()=>route(),start:()=>route()};
 
 async function refreshMe(){me=await DB.me()}
@@ -25,7 +27,7 @@ const isLock=()=>String(C.LOGO_URL||"").includes("lockup");
 const logoHtml=()=>C.LOGO_URL?(isLock()?`<img class="lock" src="${esc(safeUrl(C.LOGO_URL))}" alt="${esc(C.BRAND)}">`:`<img src="${esc(safeUrl(C.LOGO_URL))}" alt="" style="width:40px;height:40px;border-radius:13px;object-fit:cover;box-shadow:0 6px 20px rgba(232,184,74,.25)">`):`<i>${esc(C.LOGO_LETTER||(C.BRAND||"A")[0])}</i>`;
 
 function shell(inner,active){
-  const teacher=DB.isStaff();
+  const teacher=isTeacherAccount();
   document.body.classList.toggle("staff",active==="teacher");
   const nav=`<nav class="main">
    <a href="#/" class="hide-m ${active==="home"?"on":""}">الرئيسية</a>
@@ -195,12 +197,12 @@ async function courses(){
 async function course(id){
   const [c,ls,en,pr,qs,hws]=await Promise.all([DB.course(id),DB.lessons(id),me?DB.enrolled(me.id,id):false,me?DB.progress(me.id):[],DB.quizzesForCourse(id),DB.homeworkFor(id)]);
   if(!c) return notFound();
-  const isOpen=l=>!l.release_at||new Date(l.release_at)<=new Date()||DB.isStaff();
-  const can=l=>en||l.free||DB.isStaff();
+  const isOpen=l=>!l.release_at||new Date(l.release_at)<=new Date()||isTeacherAccount();
+  const can=l=>en||l.free||isTeacherAccount();
   const canSee=l=>can(l)&&isOpen(l);
   const plans=(c.plans||[]).filter(p=>p&&p.label&&(p.price||p.months));
   let payBlock="";
-  if(me&&!en&&!DB.isStaff()&&!c.is_free){const mp=(await DB.myPayments()).filter(x=>x.course_id===id);const pend=mp.find(x=>x.status==="pending"),rej=mp.find(x=>x.status==="rejected");
+  if(me&&!en&&!isTeacherAccount()&&!c.is_free){const mp=(await DB.myPayments()).filter(x=>x.course_id===id);const pend=mp.find(x=>x.status==="pending"),rej=mp.find(x=>x.status==="rejected");
     const planHtml=plans.length?`<h3 style="margin-bottom:4px">اختار الباقة</h3><div class="grid g3" style="margin:8px 0 14px">${plans.map((p,i)=>`<label class="card" style="cursor:pointer;padding:12px"><input type="radio" name="plan" value="${i}" ${i===0?"checked":""}> <b>${esc(p.label)}</b><div class="mini">${p.months?esc(String(p.months))+" شهر":""}</div><span class="pill gold">${esc(p.price||"")}</span></label>`).join("")}</div>`:"";
     payBlock=`<div class="card" style="margin-bottom:16px"><h3>اشترك بالتحويل</h3><p class="mini" style="margin:6px 0 10px;white-space:pre-wrap">${esc(C.PAYMENT_INFO||"")}</p>
     ${pend?`<div class="okmsg">طلبك وصل (رقم التحويل ${esc(pend.reference)}${pend.plan?" - "+esc(pend.plan):""}) وفي انتظار موافقة المدرس. هيتفتحلك الكورس أول ما يتراجع.</div>`:`${rej&&!pend?`<div class="err">آخر طلب اترفض، راجع رقم التحويل وابعت تاني أو كلم المدرس.</div>`:""}${planHtml}<form id="pf"><label class="f">رقم أو مرجع التحويل</label><input class="inp" id="pref" required minlength="3" maxlength="80"><label class="f">المبلغ المحوّل (اختياري)</label><input class="inp" id="pamt" maxlength="40"><label class="f">ملاحظة (اختياري)</label><input class="inp" id="pnote" maxlength="200"><div id="pm"></div><button class="btn" style="margin-top:12px">ابعت طلب التفعيل</button></form>`}</div>`}
@@ -208,7 +210,7 @@ async function course(id){
   if(me&&window.V4.sync) await window.V4.sync();
   const wal=me?window.V4.wallet(me.id):null;
   const planPrice=plans.length?window.V4.num(plans[0].price):window.V4.num(c.price);
-  const canWallet=me&&!en&&!DB.isStaff()&&!c.is_free&&wal&&wal.bal>=planPrice&&planPrice>0;
+  const canWallet=me&&!en&&!isTeacherAccount()&&!c.is_free&&wal&&wal.bal>=planPrice&&planPrice>0;
   shell(`<main class="page"><div class="wrap">
    <div class="crumb"><a href="#/courses">الكورسات</a> / ${esc(c.title)}</div>
    <div class="row" style="align-items:flex-start;gap:10px;margin-bottom:6px"><h1 class="pt" style="flex:1;margin:0">${esc(c.title)}</h1></div>
@@ -217,7 +219,7 @@ async function course(id){
    ${priceBadge(c)}
    ${me&&en?`<div class="card" style="margin:12px 0"><div class="row"><b style="font-size:14px">تقدمك</b><span class="sp"></span><span class="mini">${doneN} من ${ls.length} درس</span></div><div class="progline" style="margin-top:8px"><i style="width:${ls.length?Math.round(doneN/ls.length*100):0}%"></i></div></div>`:""}
    ${me&&en&&ls.length&&doneN===ls.length?`<div class="card" style="margin-bottom:12px;border-color:rgba(47,207,139,.4)"><div class="row"><b style="font-size:14px">مبروك، خلصت الكورس</b><span class="sp"></span><a class="btn sm" href="#/certificate/${id}">الشهادة</a></div></div>`:""}
-   ${!en&&!DB.isStaff()?`<div class="card" style="margin-bottom:12px;border-color:var(--line2)">
+   ${!en&&!isTeacherAccount()?`<div class="card" style="margin-bottom:12px;border-color:var(--line2)">
      <h3 style="font-size:15px;margin-bottom:4px">افتح الكورس بكود الاشتراك</h3>
      <p class="mini" style="margin-bottom:10px">الكود بتجيبه من المدرس أو السنتر. أول درس مجاني للتجربة.</p>
      ${me?`<form id="rf" class="row" style="gap:8px"><input class="inp sp" id="code" dir="ltr" placeholder="XXXX-XXXX" style="text-transform:uppercase;min-width:120px"><button class="btn">تفعيل</button></form><div id="rm"></div>
@@ -226,8 +228,8 @@ async function course(id){
    <h3 class="sec-title">الدروس<span></span></h3>
    <div class="lesson-list">${ls.map((l,i)=>{const d=pr.some(p=>p.lesson_id===l.id);const ok=canSee(l);const soon=!isOpen(l)&&can(l);
      return `<a class="lrow ${d?"done":""}" href="${ok?"#/lesson/"+l.id:"javascript:void(0)"}" data-lock="${ok?0:1}" data-soon="${soon?1:0}"><span class="n">${d?"✓":i+1}</span><span class="t">${esc(l.title)}</span><span class="meta">${l.free&&!en?`<span class="chip-s ok">مجاني</span>`:""}${soon?`<span class="chip-s g">${fdate(l.release_at)}</span>`:""}${(l.files||[]).filter(f=>f&&f.url).length?`<span class="chip-s">ملف</span>`:""}${ok?`<span class="play"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M8 5l11 7-11 7z"/></svg></span>`:`<span class="lock"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg></span>`}</span></a>`}).join("")||`<div class="empty-state">الدروس لسه هتتضاف.</div>`}</div>
-   ${qs.length?`<h3 class="sec-title" style="margin-top:18px">الكويزات<span></span></h3><div class="lesson-list">${qs.map(q=>`<a class="lrow" href="${en||DB.isStaff()?"#/quiz/"+q.id:"javascript:void 0"}" data-lock="${en||DB.isStaff()?0:1}"><span class="n">?</span><span class="t">${esc(q.title)}</span><span class="meta"><span class="chip-s">${q.questions.length} سؤال</span>${en||DB.isStaff()?"":`<span class="lock">🔒</span>`}</span></a>`).join("")}</div>`:""}
-   ${hws.length&&(en||DB.isStaff())?`<h3 class="sec-title" style="margin-top:18px">الواجبات<span></span></h3><div class="lesson-list">${hws.map(h=>`<a class="lrow" href="#/homework/${h.id}"><span class="n">✎</span><span class="t">${esc(h.title)}</span>${h.due?`<span class="meta"><span class="chip-s g">${esc(h.due)}</span></span>`:""}</a>`).join("")}</div>`:""}
+   ${qs.length?`<h3 class="sec-title" style="margin-top:18px">الكويزات<span></span></h3><div class="lesson-list">${qs.map(q=>`<a class="lrow" href="${en||isTeacherAccount()?"#/quiz/"+q.id:"javascript:void 0"}" data-lock="${en||isTeacherAccount()?0:1}"><span class="n">?</span><span class="t">${esc(q.title)}</span><span class="meta"><span class="chip-s">${q.questions.length} سؤال</span>${en||isTeacherAccount()?"":`<span class="lock">🔒</span>`}</span></a>`).join("")}</div>`:""}
+   ${hws.length&&(en||isTeacherAccount())?`<h3 class="sec-title" style="margin-top:18px">الواجبات<span></span></h3><div class="lesson-list">${hws.map(h=>`<a class="lrow" href="#/homework/${h.id}"><span class="n">✎</span><span class="t">${esc(h.title)}</span>${h.due?`<span class="meta"><span class="chip-s g">${esc(h.due)}</span></span>`:""}</a>`).join("")}</div>`:""}
   </div></main>${footer()}`,"courses");
   document.querySelectorAll('[data-lock="1"]').forEach(a=>a.onclick=()=>toast(a.dataset.soon==="1"?"الدرس ده هيتفتح في ميعاده":"فعّل الكورس بالكود الأول "));
   const pf=document.getElementById("pf"); if(pf) pf.onsubmit=async e=>{e.preventDefault();try{const rp=document.querySelector('input[name="plan"]:checked');const plan=rp?plans[+rp.value]:null;
@@ -236,13 +238,13 @@ async function course(id){
   const rf=document.getElementById("rf"); if(rf) rf.onsubmit=async e=>{e.preventDefault();try{const r=await window.V4.redeemCode(me.id,document.getElementById("code").value);toast(r.amount?("اتشحن رصيدك "+window.V4.money(r.amount)):"تم فتح الكورس ");course(id)}catch(x){document.getElementById("rm").innerHTML=`<div class="err">${esc(x)}</div>`}};
 }
 
-const cmHtml=cm=>{const top=cm.filter(x=>!x.parent_id),one=x=>`<div class="q-item" style="${x.hidden?"opacity:.55":""}"><div class="mini"><b>${esc(x.author||"")}</b>${x.staff?` <span class="pill gold">فريق المدرس</span>`:""} - ${fdate(x.at)}${x.hidden?" (مخفي)":""}</div><p style="margin:4px 0;white-space:pre-wrap">${esc(x.body)}</p>${DB.isStaff()?`<button class="btn sm ghost" data-hide="${x.id}" data-v="${x.hidden?0:1}">${x.hidden?"إظهار":"إخفاء"}</button>`:""}</div>`;
-  return top.map(x=>one(x)+cm.filter(r=>r.parent_id===x.id).map(r=>`<div style="margin-inline-start:24px">${one(r)}</div>`).join("")+(DB.isStaff()?`<form data-rp="${x.id}" class="row" style="margin:6px 24px 12px"><input class="inp sp" placeholder="رد..." maxlength="500" required><button class="btn sm">رد</button></form>`:"")).join("")||`<p class="mini">مفيش تعليقات لسه. كن أول واحد.</p>`};
+const cmHtml=cm=>{const top=cm.filter(x=>!x.parent_id),one=x=>`<div class="q-item" style="${x.hidden?"opacity:.55":""}"><div class="mini"><b>${esc(x.author||"")}</b>${x.staff?` <span class="pill gold">فريق المدرس</span>`:""} - ${fdate(x.at)}${x.hidden?" (مخفي)":""}</div><p style="margin:4px 0;white-space:pre-wrap">${esc(x.body)}</p>${isTeacherAccount()?`<button class="btn sm ghost" data-hide="${x.id}" data-v="${x.hidden?0:1}">${x.hidden?"إظهار":"إخفاء"}</button>`:""}</div>`;
+  return top.map(x=>one(x)+cm.filter(r=>r.parent_id===x.id).map(r=>`<div style="margin-inline-start:24px">${one(r)}</div>`).join("")+(isTeacherAccount()?`<form data-rp="${x.id}" class="row" style="margin:6px 24px 12px"><input class="inp sp" placeholder="رد..." maxlength="500" required><button class="btn sm">رد</button></form>`:"")).join("")||`<p class="mini">مفيش تعليقات لسه. كن أول واحد.</p>`};
 async function lesson(id){
   const l=await DB.lesson(id); if(!l) return notFound();
   const c=await DB.course(l.course_id); const en=me?await DB.enrolled(me.id,c.id):false;
-  if(!(en||l.free||DB.isStaff())){toast("الدرس ده محتاج تفعيل الكورس");location.hash="#/course/"+c.id;return}
-  if(l.release_at&&new Date(l.release_at)>new Date()&&!DB.isStaff()){
+  if(!(en||l.free||isTeacherAccount())){toast("الدرس ده محتاج تفعيل الكورس");location.hash="#/course/"+c.id;return}
+  if(l.release_at&&new Date(l.release_at)>new Date()&&!isTeacherAccount()){
     shell(`<main class="page"><div class="wrap"><div class="crumb"><a href="#/course/${c.id}">${esc(c.title)}</a></div>
     <div class="card empty-state" style="text-align:center"><h2>الدرس ده لسه مقفول</h2><p class="mini" style="margin-top:8px">هيتفتح يوم ${new Date(l.release_at).toLocaleDateString("ar-EG",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})} حسب جدول المدرس.</p><br><a class="btn" href="#/course/${c.id}">رجوع للكورس</a></div></div></main>`,"courses");
     return;
@@ -265,7 +267,7 @@ async function lesson(id){
    ${l.notes?`<div class="card" style="margin-bottom:16px"><h3 style="margin-bottom:6px">ملاحظات الدرس</h3><p style="white-space:pre-wrap">${esc(l.notes)}</p></div>`:""}
    <div class="row" style="margin-bottom:20px">${i>0?`<a class="btn sm ghost" href="#/lesson/${ls[i-1].id}">→ الدرس السابق</a>`:""}<span class="sp"></span>${i<ls.length-1?`<a class="btn sm ghost" href="#/lesson/${ls[i+1].id}">الدرس التالي ←</a>`:""}</div>
    <div class="card" style="margin-bottom:16px"><h3 style="margin-bottom:8px">التعليقات (${cm.filter(x=>!x.hidden).length})</h3>
-    ${me||DB.isStaff()?`<form id="cmf"><textarea class="inp" id="cmt" maxlength="500" placeholder="اكتب تعليقك أو ملاحظتك..." required></textarea><button class="btn sm" style="margin-top:10px">نشر التعليق</button></form>`:`<p class="mini">سجل دخول علشان تكتب تعليق.</p>`}
+    ${me||isTeacherAccount()?`<form id="cmf"><textarea class="inp" id="cmt" maxlength="500" placeholder="اكتب تعليقك أو ملاحظتك..." required></textarea><button class="btn sm" style="margin-top:10px">نشر التعليق</button></form>`:`<p class="mini">سجل دخول علشان تكتب تعليق.</p>`}
     <div style="margin-top:12px">${cmHtml(cm)}</div></div>
    <div class="card"><h3 style="margin-bottom:8px">اسأل المدرس عن الدرس</h3>
     ${me?`<form id="qf"><textarea class="inp" id="qt" placeholder="اكتب سؤالك هنا..." required></textarea><button class="btn" style="margin-top:10px">ابعت السؤال</button></form>`:`<p class="mini">سجل دخول علشان تبعت سؤال.</p>`}
@@ -281,7 +283,7 @@ async function lesson(id){
 
 async function quiz(id){
   const info=await DB.quizInfo(id); if(!info) return notFound();
-  const staff=DB.isStaff(),en=staff||(me?await DB.enrolled(me.id,info.course_id):false);
+  const staff=isTeacherAccount(),en=staff||(me?await DB.enrolled(me.id,info.course_id):false);
   if(!en){location.hash="#/course/"+info.course_id;return}
   const back=`<div class="crumb"><a href="#/course/${info.course_id}">رجوع للكورس</a></div>`;
   const page=h=>shell(`<main class="page"><div class="wrap" style="max-width:720px">${back}<h1 class="pt">${esc(info.title)}</h1>${h}</div></main>${footer()}`,"courses");
@@ -437,7 +439,7 @@ async function teacherSignup(){
 }
 // ---------- لوحة المدرس ----------
 async function teacher(tab,arg){
-  if(!DB.isStaff()||(!me&&!DB.isTeacher())){location.hash="#/teacher-login";return}
+  if(!isTeacherAccount()||(!me&&!DB.isTeacher())){location.hash="#/teacher-login";return}
   const ROLETABS=window.AdminTabs?AdminTabs(DB.role()):null;
   tab=tab||(ROLETABS?ROLETABS[0][0]:"home");
   if(ROLETABS&&!ROLETABS.some(t=>t[0]===tab)){location.hash="#/teacher/"+ROLETABS[0][0];return}
@@ -474,7 +476,7 @@ async function teacher(tab,arg){
       <div><label class="f">المسار</label><select class="inp" id="ctr"><option value="">بدون</option>${[...new Set([...(C.TRACKS||[]),c.track].filter(Boolean))].map(x=>`<option ${x===c.track?"selected":""}>${esc(x)}</option>`).join("")}</select></div></div>
       <label class="f">الباقات (كل باقة في سطر: الاسم | عدد الشهور | السعر)</label><textarea class="inp" id="cpl" placeholder="شهري | 1 | 250 جنيه
 ٣ شهور | 3 | 650 جنيه
-باكدج الترم | 6 | 1200 جنيه">${esc((c.plans||[]).map(x=>[x.label,x.months||"",x.price||""].join(" | ")).join("\n"))}</textarea><label class="f">وصف</label><textarea class="inp" id="cd">${esc(c.desc)}</textarea><div class="row" style="margin-top:12px"><button class="btn sm">حفظ</button><button type="button" class="btn sm red" id="cdel">حذف الكورس</button></div></form></div>
+باكدج الترم | 6 | 1200 جنيه">${esc((c.plans||[]).map(x=>[x.label,x.months||"",x.price||""].join(" | ")).join("\n"))}</textarea><label class="f">وصف</label><textarea class="inp" id="cd">${esc(c.desc)}</textarea><div id="lerr" class="err" hidden style="margin-top:10px"></div><div class="row" style="margin-top:12px"><button class="btn sm" id="lsave">حفظ</button><button type="button" class="btn sm red" id="cdel">حذف الكورس</button></div></form></div>
       <div class="row" style="margin-bottom:10px"><h3>الدروس (${ls.length})</h3><span class="sp"></span><button class="btn sm" id="nl">+ درس جديد</button></div>
       <div id="lf"></div>
       <div class="lesson-list">${ls.map(l=>`<div class="lrow"><span class="n">${l.ord}</span><span class="t">${esc(l.title)}${l.free?` <span class="pill ok">مجاني</span>`:""}</span><button class="btn sm ghost" data-e="${l.id}">تعديل</button></div>`).join("")}</div>`;
@@ -527,14 +529,21 @@ function wireTeacher(tab,arg,cs){
   const nc=$("nc"); if(nc) nc.onclick=async()=>{const c=await DB.t_saveCourse({title:"كورس جديد",desc:"",grade:C.GRADE,subject:(C.SUBJECTS||[""])[0]});location.hash="#/teacher/courses/"+c.id};
   const cf=$("cf"); if(cf){cf.onsubmit=async e=>{e.preventDefault();await DB.t_saveCourse({id:arg,title:$("ct").value,desc:$("cd").value,subject:$("cs").value,grade:$("cgr").value,track:$("ctr").value,plans:parsePlans($("cpl").value),price:$("cpr").value,old_price:$("cpo").value,month:$("cmo").value,starts:$("cst").value,is_free:$("cfr").checked});toast("تم الحفظ ")};
     $("cdel").onclick=async()=>{if(confirm("حذف الكورس وكل دروسه؟")){await DB.t_delCourse(arg);location.hash="#/teacher/courses"}};
-    const form=async l=>{ $("lf").innerHTML=`<form id="lform" class="card" style="margin-bottom:14px"><h3>${l.id?"تعديل الدرس":"درس جديد"}</h3><label class="f">عنوان الدرس</label><input class="inp" id="lt" value="${esc(l.title||"")}" required><label class="f">لينك فيديو يوتيوب (Unlisted)</label><input class="inp" id="lv" dir="ltr" value="${esc(l.video||"")}" placeholder="https://youtu.be/..."><label class="f">لينك ملف PDF (Google Drive أو غيره)</label><input class="inp" id="lp" dir="ltr" value="${esc(l.pdf_url||"")}"><label class="f">أو ارفع ملف (PDF أو صورة، حتى 10 ميجا، للمشتركين بس)</label><input class="inp" type="file" id="lfile" accept=".pdf,image/*,.doc,.docx,.ppt,.pptx"> ${l.file_path?`<div class="mini">فيه ملف مرفوع. رفع ملف جديد هيستبدله.</div>`:""}
+    const form=async l=>{ $("lf").innerHTML=`<form id="lform" class="card" style="margin-bottom:14px"><h3>${l.id?"تعديل الدرس":"درس جديد"}</h3><label class="f">عنوان الدرس</label><input class="inp" id="lt" value="${esc(l.title||"")}" required><label class="f">لينك فيديو يوتيوب (Unlisted)</label><input class="inp" id="lv" dir="ltr" value="${esc(l.video||"")}" placeholder="https://youtu.be/..."><label class="f">لينك ملف PDF (Google Drive أو غيره)</label><input class="inp" id="lp" dir="ltr" value="${esc(l.pdf_url||"")}"><label class="f">أو ارفع ملف (PDF أو صورة، حتى 20 ميجا، للمشتركين بس)</label><div class="mini" style="margin-top:-4px">الفيديو الطويل ارفعه على يوتيوب وحط اللينك فوق.</div><input class="inp" type="file" id="lfile" accept=".pdf,image/*,.doc,.docx,.ppt,.pptx"> ${l.file_path?`<div class="mini">فيه ملف مرفوع. رفع ملف جديد هيستبدله.</div>`:""}
       <label class="f">ملفات الدرس (كل ملف في سطر: الاسم | الرابط)، زي مذكرة أو سبورة أو واجب أو امتحان مطبوع</label><textarea class="inp" id="lfs" dir="auto" placeholder="مذكرة الدرس | https://drive.google.com/...
 ورقة الواجب | https://drive.google.com/...">${esc((l.files||[]).map(x=>[x.label,x.url].join(" | ")).join("\n"))}</textarea>
       <label class="f">أجزاء الحصة (كل جزء في سطر: العنوان | الرابط)، لو الحصة مقسمة أكتر من جزء</label><textarea class="inp" id="lpt" dir="auto" placeholder="الجزء الأول | https://youtu.be/...
 الجزء الثاني | https://youtu.be/...">${esc((l.parts||[]).map(x=>[x.title,x.url].join(" | ")).join("\n"))}</textarea>
       <label class="f">يتفتح للطلاب في (جدول الحصص، سيبها فاضية علشان يفتح فوراً)</label><input class="inp" id="lrel" type="datetime-local" value="${esc(dtl(l.release_at))}">
-      <label class="f">ملاحظات</label><textarea class="inp" id="ln">${esc(l.notes||"")}</textarea><label class="f"><input type="checkbox" id="lfree" ${l.free?"checked":""}> درس مجاني للتجربة</label><div class="row" style="margin-top:12px"><button class="btn sm">حفظ</button>${l.id?`<button type="button" class="btn sm red" id="ld">حذف</button>`:""}</div></form>`;
-      $("lform").onsubmit=async e=>{e.preventDefault();let fp=l.file_path||"";const lf=$("lfile").files[0];if(lf){try{fp=await DB.uploadFile("materials",arg,lf)}catch(x){toast(String(x));return}}await DB.t_saveLesson({...l,course_id:arg,title:$("lt").value,video:$("lv").value,pdf_url:$("lp").value,notes:$("ln").value,free:$("lfree").checked,file_path:fp,files:parsePairs($("lfs").value,"label","url"),parts:parsePairs($("lpt").value,"title","url"),release_at:$("lrel").value?new Date($("lrel").value).toISOString():""});toast("تم ");teacher("courses",arg)};
+      <label class="f">ملاحظات</label><textarea class="inp" id="ln">${esc(l.notes||"")}</textarea><label class="f"><input type="checkbox" id="lfree" ${l.free?"checked":""}> درس مجاني للتجربة</label><div id="lerr" class="err" hidden style="margin-top:10px"></div><div class="row" style="margin-top:12px"><button class="btn sm" id="lsave">حفظ</button>${l.id?`<button type="button" class="btn sm red" id="ld">حذف</button>`:""}</div></form>`;
+      $("lform").onsubmit=async e=>{e.preventDefault();
+      const btn=$("lsave"),errBox=$("lerr"),showErr=m=>{errBox.hidden=!m;errBox.textContent=m||""};
+      showErr("");
+      let fp=l.file_path||"";const lf=$("lfile").files[0];
+      btn.disabled=true;const lbl=btn.textContent;btn.textContent=lf?"جاري رفع الملف...":"جاري الحفظ...";
+      if(lf){try{fp=await DB.uploadFile("materials",arg,lf)}catch(x){showErr(String(x&&x.message?x.message:x));btn.disabled=false;btn.textContent=lbl;return}}
+      try{await DB.t_saveLesson({...l,course_id:arg,title:$("lt").value,video:$("lv").value,pdf_url:$("lp").value,notes:$("ln").value,free:$("lfree").checked,file_path:fp,files:parsePairs($("lfs").value,"label","url"),parts:parsePairs($("lpt").value,"title","url"),release_at:$("lrel").value?new Date($("lrel").value).toISOString():""})}catch(x){showErr(String(x&&x.message?x.message:x));btn.disabled=false;btn.textContent=lbl;return}
+      toast("تم ");teacher("courses",arg)};
       const ld=$("ld"); if(ld) ld.onclick=async()=>{if(confirm("حذف الدرس؟")){await DB.t_delLesson(l.id);teacher("courses",arg)}};
       $("lf").scrollIntoView({behavior:"smooth"})};
     $("nl").onclick=()=>form({});

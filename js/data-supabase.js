@@ -11,6 +11,8 @@ const emailOf=ph=>"p"+ph+"@students.academy-app.net";
 const ms=t=>t?new Date(t).getTime():0;
 let SES=null;try{SES=JSON.parse(localStorage.getItem(SK))}catch(e){}
 let P=null,TEACH=false,loaded=false,ROLE="student";
+const MAX_UPLOAD=20*1024*1024,MAX_UPLOAD_MB=20;
+const b64=s=>btoa(unescape(encodeURIComponent(s)));
 const KK=SK+"_k";let SKEY=localStorage.getItem(KK)||"";
 const newKey=()=>{const u=new Uint8Array(24);crypto.getRandomValues(u);return [...u].map(b=>b.toString(16).padStart(2,"0")).join("")};
 const setKey=k=>{SKEY=k||"";if(k)localStorage.setItem(KK,k);else localStorage.removeItem(KK)};
@@ -219,13 +221,42 @@ const D={
   async t_orders(){return rpc("staff_orders")},
   async t_setOrder(id,status){return rpc("set_order_status",{p_id:id,p_status:status})},
   async t_analytics(){return rpc("staff_analytics")},
+  // أقصى حجم بيرفعه التخزين نفسه (مقيس على المشروع: 20 ميجا). العميل لازم يطابق الرقم ده بالظبط.
+  maxUpload(){return MAX_UPLOAD}, maxUploadMb(){return MAX_UPLOAD_MB},
   async uploadFile(bucket,folder,file){
-    if(file.size>10*1024*1024) throw "الملف أكبر من 10 ميجا";
+    if(!file) return "";
+    if(file.size>MAX_UPLOAD) throw "أقصى حجم للملف "+MAX_UPLOAD_MB+" ميجا (ده حد التخزين على الخطة الحالية)";
     const safe=(file.name||"file").replace(/[^A-Za-z0-9._-]/g,"_").slice(-60),path=folder+"/"+Date.now()+"-"+safe;
-    const go=()=>fetch(URL_+"/storage/v1/object/"+bucket+"/"+path,{method:"POST",headers:Object.assign({apikey:KEY,Authorization:"Bearer "+(SES&&SES.access_token),"Content-Type":file.type||"application/octet-stream"},SKEY?{"x-session-key":SKEY}:{}),body:file});
-    let r=await go();if(r.status===401&&await refresh())r=await go();
-    if(!r.ok) throw "تعذر رفع الملف (مسموح فقط لو انت مشترك/مدرس والملف أقل من 10 ميجا)";
-    return path},
+    const single=()=>fetch(URL_+"/storage/v1/object/"+bucket+"/"+path,{method:"POST",headers:Object.assign({apikey:KEY,Authorization:"Bearer "+(SES&&SES.access_token),"Content-Type":file.type||"application/octet-stream"},SKEY?{"x-session-key":SKEY}:{}),body:file});
+    // رفع مباشر للتخزين على أجزاء (resumable) - الملف ما بيعديش على أي سيرفر وسيط
+    const resumable=async()=>{
+      const meta="bucketName "+b64(bucket)+",objectName "+b64(path)+",contentType "+b64(file.type||"application/octet-stream");
+      const start=await fetch(URL_+"/storage/v1/upload/resumable",{method:"POST",headers:Object.assign({
+        apikey:KEY,Authorization:"Bearer "+(SES&&SES.access_token),"Tus-Resumable":"1.0.0",
+        "Upload-Length":String(file.size),"Upload-Metadata":meta,"x-upsert":"true",
+        "Content-Type":file.type||"application/octet-stream"},SKEY?{"x-session-key":SKEY}:{})});
+      if(start.status!==201){const t=await start.text().catch(()=>"");throw new Error("tus:"+start.status+":"+t.slice(0,120))}
+      const loc=start.headers.get("Location")||start.headers.get("location");
+      if(!loc) throw new Error("tus:no-location");
+      const url=loc.startsWith("http")?loc:URL_+loc;
+      const CH=6*1024*1024;let off=0;
+      while(off<file.size){
+        const chunk=file.slice(off,Math.min(off+CH,file.size));
+        const r=await fetch(url,{method:"PATCH",headers:Object.assign({
+          apikey:KEY,Authorization:"Bearer "+(SES&&SES.access_token),"Tus-Resumable":"1.0.0",
+          "Upload-Offset":String(off),"Content-Type":"application/offset+octet-stream"},SKEY?{"x-session-key":SKEY}:{}),body:chunk});
+        if(r.status!==204) throw new Error("tus:"+r.status);
+        off+=chunk.size;
+      }
+      return path;
+    };
+    try{ return await resumable(); }
+    catch(e){
+      let r=await single(); if(r.status===401&&await refresh()) r=await single();
+      if(r.status===413) throw "التخزين رفض الملف: أقصى حجم "+MAX_UPLOAD_MB+" ميجا على الخطة الحالية";
+      if(!r.ok) throw "تعذر رفع الملف (مسموح فقط لو انت مشترك/مدرس والملف في حدود "+MAX_UPLOAD_MB+" ميجا)";
+      return path;
+    }},
   async fileUrl(bucket,path){
     const go=()=>fetch(URL_+"/storage/v1/object/authenticated/"+bucket+"/"+path,{headers:Object.assign({apikey:KEY,Authorization:"Bearer "+(SES&&SES.access_token)},SKEY?{"x-session-key":SKEY}:{})});
     let r=await go();if(r.status===401&&await refresh())r=await go();
