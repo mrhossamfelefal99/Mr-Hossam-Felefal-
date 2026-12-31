@@ -476,7 +476,8 @@ async function teacher(tab,arg){
       <div><label class="f">المسار</label><select class="inp" id="ctr"><option value="">بدون</option>${[...new Set([...(C.TRACKS||[]),c.track].filter(Boolean))].map(x=>`<option ${x===c.track?"selected":""}>${esc(x)}</option>`).join("")}</select></div></div>
       <label class="f">الباقات (كل باقة في سطر: الاسم | عدد الشهور | السعر)</label><textarea class="inp" id="cpl" placeholder="شهري | 1 | 250 جنيه
 ٣ شهور | 3 | 650 جنيه
-باكدج الترم | 6 | 1200 جنيه">${esc((c.plans||[]).map(x=>[x.label,x.months||"",x.price||""].join(" | ")).join("\n"))}</textarea><label class="f">وصف</label><textarea class="inp" id="cd">${esc(c.desc)}</textarea><div id="lerr" class="err" hidden style="margin-top:10px"></div><div class="row" style="margin-top:12px"><button class="btn sm" id="lsave">حفظ</button><button type="button" class="btn sm red" id="cdel">حذف الكورس</button></div></form></div>
+باكدج الترم | 6 | 1200 جنيه">${esc((c.plans||[]).map(x=>[x.label,x.months||"",x.price||""].join(" | ")).join("\n"))}</textarea><label class="f">وصف</label><textarea class="inp" id="cd">${esc(c.desc)}</textarea><div id="lerr" class="err" hidden style="margin-top:10px"></div><div class="row" style="margin-top:12px"><button class="btn sm" id="lsave">حفظ</button></div></form></div>
+      ${dangerZone("cdel",c.title,"احذف الكورس نهائيًا","هيتشال الكورس «"+c.title+"» ومعاه "+ls.length+" درس، وكويزاته، وأكواده، واشتراكات الطلبة فيه، وتعليقاتهم. مفيش رجوع بعد كده.")}
       <div class="row" style="margin-bottom:10px"><h3>الدروس (${ls.length})</h3><span class="sp"></span><button class="btn sm" id="nl">+ درس جديد</button></div>
       <div id="lf"></div>
       <div class="lesson-list">${ls.map(l=>`<div class="lrow"><span class="n">${l.ord}</span><span class="t">${esc(l.title)}${l.free?` <span class="pill ok">مجاني</span>`:""}</span><button class="btn sm ghost" data-e="${l.id}">تعديل</button></div>`).join("")}</div>`;
@@ -488,7 +489,7 @@ async function teacher(tab,arg){
       body=`<div class="crumb"><a href="#/teacher/quizzes">كل الكويزات</a></div><form id="qzf" class="card"><label class="f">اسم الكويز</label><input class="inp" id="qn" value="${esc(q.title)}" required>
       <label class="f">مدة الكويز بالدقائق (0 = بدون وقت)</label><input class="inp" id="qm" type="number" min="0" max="180" value="${q.minutes||0}"><label class="f">يفتح في (اختياري)</label><input class="inp" id="qo" type="datetime-local" value="${esc(dtl(q.opens_at))}"><label class="f">يقفل في (اختياري، مثال: متاح 48 ساعة)</label><input class="inp" id="qx" type="datetime-local" value="${esc(dtl(q.closes_at))}"><div class="grid g3" style="gap:10px"><div><label class="f">أقصى عدد محاولات (0 = بلا حد)</label><input class="inp" id="qma" type="number" min="0" max="50" value="${q.max_attempts||0}"></div><div><label class="f">درجة النجاح % (0 = بدون)</label><input class="inp" id="qpm" type="number" min="0" max="100" value="${q.pass_mark||0}"></div><div><label class="f">عدد أسئلة عشوائية من البنك (0 = كلها)</label><input class="inp" id="qbs" type="number" min="0" max="500" value="${q.bank_size||0}"></div></div><p class="mini">لو حطيت عدد أسئلة عشوائية أقل من عدد الأسئلة، كل طالب بياخد أسئلة مختلفة وترتيب اختيارات مختلف.</p><label class="f">الكورس</label><select class="inp" id="qc">${cs.map(c=>`<option value="${c.id}" ${c.id===q.course_id?"selected":""}>${esc(c.title)}</option>`).join("")}</select>
       <label class="f">مربوط بدرس (اختياري)</label><select class="inp" id="ql"><option value="">بدون</option>${ls.map(l=>`<option value="${l.id}" ${l.id===q.lesson_id?"selected":""}>${esc(l.title)}</option>`).join("")}</select>
-      <div id="qs">${q.questions.map(qq=>qRow(qq)).join("")}</div><div class="row" style="margin-top:12px"><button type="button" class="btn sm ghost" id="aq">+ سؤال</button><button class="btn sm">حفظ الكويز</button>${q.id?`<button type="button" class="btn sm red" id="dq">حذف</button>`:""}</div></form>`;
+      <div id="qs">${q.questions.map(qq=>qRow(qq)).join("")}</div><div class="row" style="margin-top:12px"><button type="button" class="btn sm ghost" id="aq">+ سؤال</button><button class="btn sm">حفظ الكويز</button></div></form>${q.id?dangerZone("dq",q.title,"احذف الكويز نهائيًا","هيتشال الكويز «"+q.title+"» وكل محاولات الطلبة فيه. مفيش رجوع."):""}`;
       window._quiz=q;
     } else body=`<div class="row" style="margin-bottom:12px"><h3>الكويزات</h3><span class="sp"></span><a class="btn sm" href="#/teacher/quizzes/new">+ كويز جديد</a></div><div class="lesson-list">${qz.map(q=>`<a class="lrow" href="#/teacher/quizzes/${q.id}"><span class="n">?</span><span class="t">${esc(q.title)}</span><span class="pill">${q.questions.length} أسئلة</span></a>`).join("")||`<div class="empty-state">مفيش كويزات.</div>`}</div>`;
   }
@@ -518,6 +519,17 @@ const parsePairs=(v,k1,k2)=>linesOf(v).map(x=>{const p=x.split("|").map(t=>(t||"
 const parsePlans=v=>linesOf(v).map(x=>{const p=x.split("|").map(t=>(t||"").trim());return {label:p[0]||"باقة",months:+p[1]||0,price:p[2]||""}}).filter(o=>o.label);
 const dtl=v=>{if(!v)return "";const d=new Date(v);if(isNaN(d))return "";const p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+p(d.getHours())+":"+p(d.getMinutes())};
 const qRow=q=>{const nm="r"+Math.random().toString(36).slice(2,8);return `<div class="card qrow" style="margin-top:12px;background:var(--surface2)"><input class="inp qq" placeholder="نص السؤال" value="${esc(q.q)}" dir="auto" required><input class="inp qi" placeholder="لينك صورة للسؤال (اختياري)" value="${esc(q.img||"")}" dir="ltr" style="margin-top:6px">${q.options.map((o,j)=>`<div class="row" style="margin-top:6px"><input type="radio" name="${nm}" class="rad" ${q.answer===j?"checked":""} data-j="${j}"><input class="inp sp qo" dir="auto" placeholder="اختيار ${j+1}" value="${esc(o)}" required></div>`).join("")}<div class="mini" style="margin-top:6px">علّم الدايرة جنب الإجابة الصح</div><input class="inp qe" placeholder="شرح الإجابة (يظهر للطالب بعد التصحيح)" value="${esc(q.explanation||"")}" dir="auto" style="margin-top:6px"><button type="button" class="btn sm red rmq" style="margin-top:6px">حذف السؤال</button></div>`};
+const dangerZone=(uid,need,label,note)=>`<div class="card" style="margin-top:18px;border-color:rgba(220,70,70,.45);background:var(--surface2)">
+  <h3 style="color:#d9534f;font-size:15px">منطقة خطر</h3>
+  <p class="mini" style="margin:6px 0 12px;line-height:1.8">${esc(note)}</p>
+  <label class="f">اكتب «${esc(need)}» بالحرف علشان التأكيد</label>
+  <input class="inp" id="${uid}-in" autocomplete="off" dir="auto" placeholder="${esc(need)}">
+  <div class="row" style="margin-top:10px"><button type="button" class="btn sm red" id="${uid}" disabled>${esc(label)}</button></div></div>`;
+const wireDanger=(uid,need,run)=>{const i=document.getElementById(uid+"-in"),b=document.getElementById(uid);if(!i||!b)return;
+  const need2=String(need||"").trim();
+  const chk=()=>{b.disabled=!need2||i.value.trim()!==need2};i.oninput=chk;chk();
+  b.onclick=async()=>{if(b.disabled)return;b.disabled=true;const t=b.textContent;b.textContent="بيتحذف...";
+    try{await run()}catch(e){b.textContent=t;b.disabled=false;toast(String(e&&e.message?e.message:e))}}};
 function wireTeacher(tab,arg,cs){
   const $=id=>document.getElementById(id);
   const markShared=()=>{try{localStorage.setItem(C.STORAGE_KEY+"_shared","1")}catch(e){}};
@@ -528,14 +540,14 @@ function wireTeacher(tab,arg,cs){
   const rs=$("rs"); if(rs) rs.onclick=async()=>{if(confirm("متأكد؟ هيمسح كل بيانات التجربة")){await DB.t_resetDemo();toast("تم");teacher("home")}};
   const nc=$("nc"); if(nc) nc.onclick=async()=>{const c=await DB.t_saveCourse({title:"كورس جديد",desc:"",grade:C.GRADE,subject:(C.SUBJECTS||[""])[0]});location.hash="#/teacher/courses/"+c.id};
   const cf=$("cf"); if(cf){cf.onsubmit=async e=>{e.preventDefault();await DB.t_saveCourse({id:arg,title:$("ct").value,desc:$("cd").value,subject:$("cs").value,grade:$("cgr").value,track:$("ctr").value,plans:parsePlans($("cpl").value),price:$("cpr").value,old_price:$("cpo").value,month:$("cmo").value,starts:$("cst").value,is_free:$("cfr").checked});toast("تم الحفظ ")};
-    $("cdel").onclick=async()=>{if(confirm("حذف الكورس وكل دروسه؟")){await DB.t_delCourse(arg);location.hash="#/teacher/courses"}};
+    wireDanger("cdel",(cs.find(x=>x.id===arg)||{}).title,async()=>{await DB.t_delCourse(arg);location.hash="#/teacher/courses"});
     const form=async l=>{ $("lf").innerHTML=`<form id="lform" class="card" style="margin-bottom:14px"><h3>${l.id?"تعديل الدرس":"درس جديد"}</h3><label class="f">عنوان الدرس</label><input class="inp" id="lt" value="${esc(l.title||"")}" required><label class="f">لينك فيديو يوتيوب (Unlisted)</label><input class="inp" id="lv" dir="ltr" value="${esc(l.video||"")}" placeholder="https://youtu.be/..."><label class="f">لينك ملف PDF (Google Drive أو غيره)</label><input class="inp" id="lp" dir="ltr" value="${esc(l.pdf_url||"")}"><label class="f">أو ارفع ملف (PDF أو صورة، حتى 20 ميجا، للمشتركين بس)</label><div class="mini" style="margin-top:-4px">الفيديو الطويل ارفعه على يوتيوب وحط اللينك فوق.</div><input class="inp" type="file" id="lfile" accept=".pdf,image/*,.doc,.docx,.ppt,.pptx"> ${l.file_path?`<div class="mini">فيه ملف مرفوع. رفع ملف جديد هيستبدله.</div>`:""}
       <label class="f">ملفات الدرس (كل ملف في سطر: الاسم | الرابط)، زي مذكرة أو سبورة أو واجب أو امتحان مطبوع</label><textarea class="inp" id="lfs" dir="auto" placeholder="مذكرة الدرس | https://drive.google.com/...
 ورقة الواجب | https://drive.google.com/...">${esc((l.files||[]).map(x=>[x.label,x.url].join(" | ")).join("\n"))}</textarea>
       <label class="f">أجزاء الحصة (كل جزء في سطر: العنوان | الرابط)، لو الحصة مقسمة أكتر من جزء</label><textarea class="inp" id="lpt" dir="auto" placeholder="الجزء الأول | https://youtu.be/...
 الجزء الثاني | https://youtu.be/...">${esc((l.parts||[]).map(x=>[x.title,x.url].join(" | ")).join("\n"))}</textarea>
       <label class="f">يتفتح للطلاب في (جدول الحصص، سيبها فاضية علشان يفتح فوراً)</label><input class="inp" id="lrel" type="datetime-local" value="${esc(dtl(l.release_at))}">
-      <label class="f">ملاحظات</label><textarea class="inp" id="ln">${esc(l.notes||"")}</textarea><label class="f"><input type="checkbox" id="lfree" ${l.free?"checked":""}> درس مجاني للتجربة</label><div id="lerr" class="err" hidden style="margin-top:10px"></div><div class="row" style="margin-top:12px"><button class="btn sm" id="lsave">حفظ</button>${l.id?`<button type="button" class="btn sm red" id="ld">حذف</button>`:""}</div></form>`;
+      <label class="f">ملاحظات</label><textarea class="inp" id="ln">${esc(l.notes||"")}</textarea><label class="f"><input type="checkbox" id="lfree" ${l.free?"checked":""}> درس مجاني للتجربة</label><div id="lerr" class="err" hidden style="margin-top:10px"></div><div class="row" style="margin-top:12px"><button class="btn sm" id="lsave">حفظ</button></div></form>${l.id?dangerZone("ld",l.title,"احذف الدرس نهائيًا","هيتشال الدرس «"+l.title+"» بملفاته وتعليقاته. مفيش رجوع."):""}`;
       $("lform").onsubmit=async e=>{e.preventDefault();
       const btn=$("lsave"),errBox=$("lerr"),showErr=m=>{errBox.hidden=!m;errBox.textContent=m||""};
       showErr("");
@@ -544,7 +556,7 @@ function wireTeacher(tab,arg,cs){
       if(lf){try{fp=await DB.uploadFile("materials",arg,lf)}catch(x){showErr(String(x&&x.message?x.message:x));btn.disabled=false;btn.textContent=lbl;return}}
       try{await DB.t_saveLesson({...l,course_id:arg,title:$("lt").value,video:$("lv").value,pdf_url:$("lp").value,notes:$("ln").value,free:$("lfree").checked,file_path:fp,files:parsePairs($("lfs").value,"label","url"),parts:parsePairs($("lpt").value,"title","url"),release_at:$("lrel").value?new Date($("lrel").value).toISOString():""})}catch(x){showErr(String(x&&x.message?x.message:x));btn.disabled=false;btn.textContent=lbl;return}
       toast("تم ");teacher("courses",arg)};
-      const ld=$("ld"); if(ld) ld.onclick=async()=>{if(confirm("حذف الدرس؟")){await DB.t_delLesson(l.id);teacher("courses",arg)}};
+      if(l.id) wireDanger("ld",l.title,async()=>{await DB.t_delLesson(l.id);teacher("courses",arg)});
       $("lf").scrollIntoView({behavior:"smooth"})};
     $("nl").onclick=()=>form({});
     document.querySelectorAll("[data-e]").forEach(b=>b.onclick=async()=>form(await DB.lesson(b.dataset.e)));
@@ -556,7 +568,7 @@ function wireTeacher(tab,arg,cs){
     $("qc").onchange=async e=>{const ls=await DB.lessons(e.target.value);$("ql").innerHTML=`<option value="">بدون</option>`+ls.map(l=>`<option value="${l.id}">${esc(l.title)}</option>`).join("")};
     qzf.onsubmit=async e=>{e.preventDefault();const qs=[...document.querySelectorAll(".qrow")].map(r=>({q:r.querySelector(".qq").value,options:[...r.querySelectorAll(".qo")].map(i=>i.value),answer:Math.max(0,[...r.querySelectorAll(".rad")].findIndex(x=>x.checked)),explanation:r.querySelector(".qe").value.trim(),img:r.querySelector(".qi").value.trim()||undefined}));
       await DB.t_saveQuiz({id:q.id,course_id:$("qc").value,lesson_id:$("ql").value||null,title:$("qn").value,minutes:+$("qm").value||0,max_attempts:+$("qma").value||0,pass_mark:+$("qpm").value||0,bank_size:+$("qbs").value||0,opens_at:$("qo").value,closes_at:$("qx").value,questions:qs});toast("تم حفظ الكويز ");location.hash="#/teacher/quizzes"};
-    const dq=$("dq"); if(dq) dq.onclick=async()=>{if(confirm("حذف الكويز؟")){await DB.t_delQuiz(q.id);location.hash="#/teacher/quizzes"}};
+    if(q.id) wireDanger("dq",q.title,async()=>{await DB.t_delQuiz(q.id);location.hash="#/teacher/quizzes"});
   }
   const kf=$("kf"); if(kf) kf.onsubmit=async e=>{e.preventDefault();await DB.t_makeCodes($("kc").value,Math.min(100,+$("kn").value||1));toast("تم إنشاء الأكواد ");teacher("codes")};
   const cpa=$("cpa"); if(cpa) cpa.onclick=async()=>{const t=(await DB.t_codes()).filter(k=>!k.used_by).map(k=>k.code).join("\n");try{await navigator.clipboard.writeText(t);toast("تم نسخ الأكواد المتاحة")}catch(e){toast("النسخ مش متاح")}};
