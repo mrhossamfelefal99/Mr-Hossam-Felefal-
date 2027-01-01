@@ -184,7 +184,7 @@ async function courses(){
   const tracks=[...new Set(all.map(c=>c.track).filter(Boolean))];
   const grades=[...new Set(all.map(c=>c.grade).filter(Boolean))];
   let cs=all;
-  if(me&&!isTeacherAccount()) cs=cs.filter(c=>!!me.grade&&c.grade===me.grade);
+  if(me&&!isTeacherAccount()&&me.grade) cs=cs.filter(c=>!c.grade||c.grade===me.grade);
   if(subj)cs=cs.filter(c=>c.subject===subj);
   if(track)cs=cs.filter(c=>(c.track||"")===track);
   if(gr)cs=cs.filter(c=>(c.grade||"")===gr);
@@ -198,8 +198,9 @@ async function courses(){
 async function course(id){
   const c=await DB.course(id);
   if(!c) return notFound();
-  if(me&&!isTeacherAccount()&&(!me.grade||c.grade!==me.grade)){toast("الكورس ده مش متاح لصفك");location.hash="#/courses";return}
   const [ls,en,pr,qs,hws]=await Promise.all([DB.lessons(id),me?DB.enrolled(me.id,id):false,me?DB.progress(me.id):[],DB.quizzesForCourse(id),DB.homeworkFor(id)]);
+  /* كورس صف تاني بيتقفل على الطالب اللي ليه صف مختلف، إلا لو مشترك فيه فعلاً. الطالب اللي مفيش له صف مسجل بيفضل شايف كل حاجة زي الأول. */
+  if(me&&!isTeacherAccount()&&me.grade&&c.grade&&c.grade!==me.grade&&!en){toast("الكورس ده مش متاح لصفك");location.hash="#/courses";return}
   const isOpen=l=>!l.release_at||new Date(l.release_at)<=new Date()||isTeacherAccount();
   const can=l=>en||l.free||isTeacherAccount();
   const canSee=l=>can(l)&&isOpen(l);
@@ -246,8 +247,8 @@ const cmHtml=cm=>{const top=cm.filter(x=>!x.parent_id),one=x=>`<div class="q-ite
 async function lesson(id){
   const l=await DB.lesson(id); if(!l) return notFound();
   const c=await DB.course(l.course_id); if(!c) return notFound();
-  if(me&&!isTeacherAccount()&&(!me.grade||c.grade!==me.grade)){toast("الدرس ده مش متاح لصفك");location.hash="#/courses";return}
   const en=me?await DB.enrolled(me.id,c.id):false;
+  if(me&&!isTeacherAccount()&&me.grade&&c.grade&&c.grade!==me.grade&&!en){toast("الدرس ده مش متاح لصفك");location.hash="#/courses";return}
   if(!(en||l.free||isTeacherAccount())){toast("الدرس ده محتاج تفعيل الكورس");location.hash="#/course/"+c.id;return}
   if(l.release_at&&new Date(l.release_at)>new Date()&&!isTeacherAccount()){
     shell(`<main class="page"><div class="wrap"><div class="crumb"><a href="#/course/${c.id}">${esc(c.title)}</a></div>
