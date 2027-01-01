@@ -20,14 +20,23 @@ const KK=SK+"_k";let SKEY=localStorage.getItem(KK)||"";
 const newKey=()=>{const u=new Uint8Array(24);crypto.getRandomValues(u);return [...u].map(b=>b.toString(16).padStart(2,"0")).join("")};
 const setKey=k=>{SKEY=k||"";if(k)localStorage.setItem(KK,k);else localStorage.removeItem(KK)};
 const saveS=s=>{SES=s;if(!s)setKey("");if(s)localStorage.setItem(SK,JSON.stringify(s));else localStorage.removeItem(SK)};
+const BADLOGIN="الرقم أو الباسورد غير صحيح";
+const SIGNUPFAIL="مش اتعمل الحساب. لو عندك حساب بالرقم ده، سجّل دخول.";
+const BANNEDMSG="حسابك موقوف من المنصة. كلّم المدرس لو محتاج ترجع.";
+const OFFLINE="مفيش نت، جرب تاني";
 const arMsg=m=>{m=String(m||"");
-  if(/banned/i.test(m)) return "حسابك موقوف من المنصة. كلّم المدرس لو محتاج ترجع.";
-  if(/already registered|already been registered/i.test(m)) return "الرقم ده مسجل قبل كده، سجل دخول";
-  if(/invalid login|invalid_credentials/i.test(m)) return "الرقم أو الباسورد غلط";
+  if(/banned/i.test(m)) return BANNEDMSG;
+  if(/already registered|already been registered|user_already_exists|already exists/i.test(m)) return SIGNUPFAIL;
+  if(/invalid login|invalid_credentials|invalid_grant|user_not_found|invalid email|email not confirmed/i.test(m)) return BADLOGIN;
   if(/rate limit|too many/i.test(m)) return "محاولات كتير، استنى شوية وجرب تاني";
   if(/password/i.test(m)&&/6|short|weak|characters/i.test(m)) return PWMSG;
-  if(/Failed to fetch|NetworkError/i.test(m)) return "مفيش نت، جرب تاني";
+  if(/Failed to fetch|NetworkError/i.test(m)) return OFFLINE;
   return m};
+/* أي فشل في الدخول بيرجع نفس الرسالة، من غير أي تفصيل عن نوع الحساب أو إن الرقم موجود */
+const authFail=e=>{const s=String(e&&e.message?e.message:(e||""));
+  if(/موقوف|banned/i.test(s)) return BANNEDMSG;
+  if(/مفيش نت|Failed to fetch|NetworkError/i.test(s)) return OFFLINE;
+  return BADLOGIN};
 async function raw(path,o){
   o=o||{};const h={apikey:KEY,"Content-Type":"application/json"};
   if(SES&&SES.access_token&&!o.anon) h.Authorization="Bearer "+SES.access_token;
@@ -96,16 +105,16 @@ const D={
   },
   async login({phone,password}){
     phone=norm(phone);
-    const j=await authCall("/auth/v1/token?grant_type=password",{email:emailOf(phone),password});
+    let j;try{j=await authCall("/auth/v1/token?grant_type=password",{email:emailOf(phone),password})}catch(e){throw authFail(e)}
     saveS({access_token:j.access_token,refresh_token:j.refresh_token,user:j.user});await claim();await loadProfile();
-    if(TEACH){await D.logout();throw "ده حساب المدرس، ادخل من صفحة دخول المدرس"}
+    /* باب واحد للكل: حساب المدرس بيدخل من نفس الصفحة وبيتحول للوحة المدرس */
     return P;
   },
   async teacherLogin(pw,phone){
     phone=norm(phone);
-    const j=await authCall("/auth/v1/token?grant_type=password",{email:emailOf(phone),password:pw});
+    let j;try{j=await authCall("/auth/v1/token?grant_type=password",{email:emailOf(phone),password:pw})}catch(e){throw authFail(e)}
     saveS({access_token:j.access_token,refresh_token:j.refresh_token,user:j.user});await claim();await loadProfile();
-    if(!TEACH){await D.logout();throw "الحساب ده مش حساب مدرس"}
+    if(!TEACH){await D.logout();throw BADLOGIN}
   },
   async claimTeacher(){try{const ok=!!(await rpc("claim_teacher"));if(ok)await loadProfile();return ok}catch(e){return false}},
   async logout(){try{if(SES)await raw("/auth/v1/logout",{method:"POST"})}catch(e){}saveS(null);P=null;TEACH=false;ROLE="student";loaded=false},

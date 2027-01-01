@@ -392,7 +392,10 @@ async function authPage(mode){
       const code=((document.getElementById("vc")||{}).value||"");
       if(su&&!EG_MOBILE.test(normPhone((document.getElementById("pp")||{}).value))){msg.innerHTML=`<div class="err">اكتب رقم موبايل ولي الأمر صح (11 رقم يبدأ بـ 01)</div>`;btn.disabled=false;return}
       await (su?DB.signup({name:document.getElementById("nm").value,phone:ph,password:pw,code,parent_phone:(document.getElementById("pp")||{}).value,grade:(document.getElementById("gr")||{}).value}):DB.login({phone:ph,password:pw}));
-      await refreshMe();toast("أهلاً بيك");location.hash="#/courses"
+      await refreshMe();
+      toast("أهلاً بيك");
+      /* حساب المدرس بيدخل من هنا زي أي حد، وبيتحول للوحة المدرس */
+      location.hash=(!su&&DB.isTeacher())?"#/teacher":"#/courses"
     }catch(x){msg.innerHTML=`<div class="err">${esc(String(x))}</div>`;btn.disabled=false}
   };
 }

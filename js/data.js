@@ -85,7 +85,7 @@ const D={
   async sendCode(phone){
     phone=norm(phone);
     if(!/^01[0125]\d{8}$/.test(phone)) throw "رقم الموبايل غير صحيح (11 رقم)";
-    if(S.students.some(s=>s.phone===phone)) throw "الرقم ده مسجل قبل كده، سجل دخول";
+    if(S.students.some(s=>s.phone===phone)) throw "مش اتعمل الحساب. لو عندك حساب بالرقم ده، سجّل دخول.";
     const code=String(Math.floor(100000+Math.random()*900000));
     S.pending={phone,code,at:Date.now()};save();
     return {code,demo:true}},
@@ -93,7 +93,7 @@ const D={
     phone=norm(phone); if(name.trim().length<3) throw "اكتب اسمك الثلاثي";
     if(!/^01[0125]\d{8}$/.test(phone)) throw "رقم الموبايل غير صحيح (11 رقم)";
     if(password.length<6) throw "الباسورد 6 حروف أو أرقام على الأقل";
-    if(S.students.some(s=>s.phone===phone)) throw "الرقم ده مسجل قبل كده، سجل دخول";
+    if(S.students.some(s=>s.phone===phone)) throw "مش اتعمل الحساب. لو عندك حساب بالرقم ده، سجّل دخول.";
     const p=S.pending;
     if(!p||p.phone!==phone) throw "اطلب كود التحقق الأول";
     if(Date.now()-p.at>10*60000) throw "الكود انتهى، اطلب كود جديد";
@@ -102,9 +102,9 @@ const D={
     S.students.push(st);S.pending=null;S.session=st.id;S.teacher=false;save();return st},
   async login({phone,password}){
     phone=norm(phone);const st=S.students.find(s=>s.phone===phone&&s.password===password);
-    if(!st) throw "الرقم أو الباسورد غلط"; S.session=st.id;S.teacher=false;save();return st},
+    if(!st) throw "الرقم أو الباسورد غير صحيح"; S.session=st.id;S.teacher=false;save();return st},
   async claimTeacher(){return false},
-  async teacherLogin(pw){ const exp=S.settings.TPW||CF.DEMO_TEACHER_PASSWORD; if(!exp||pw!==exp) throw "الباسورد غلط"; S.teacher=true;S.session=null;save()},
+  async teacherLogin(pw){ const exp=S.settings.TPW||CF.DEMO_TEACHER_PASSWORD; if(!exp||pw!==exp) throw "الرقم أو الباسورد غير صحيح"; S.teacher=true;S.session=null;save()},
   async logout(){S.session=null;S.teacher=false;save()},
   async courses(){return S.courses},
   async course(id){return S.courses.find(c=>c.id===id)},
