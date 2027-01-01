@@ -396,7 +396,7 @@ async function authPage(mode){
       await refreshMe();
       toast("أهلاً بيك");
       /* حساب المدرس بيدخل من هنا زي أي حد، وبيتحول للوحة المدرس */
-      location.hash=(!su&&DB.isTeacher())?"#/teacher":"#/courses"
+      location.hash="#/courses"
     }catch(x){msg.innerHTML=`<div class="err">${esc(String(x))}</div>`;btn.disabled=false}
   };
 }

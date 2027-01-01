@@ -107,7 +107,8 @@ const D={
     phone=norm(phone);
     let j;try{j=await authCall("/auth/v1/token?grant_type=password",{email:emailOf(phone),password})}catch(e){throw authFail(e)}
     saveS({access_token:j.access_token,refresh_token:j.refresh_token,user:j.user});await claim();await loadProfile();
-    /* باب واحد للكل: حساب المدرس بيدخل من نفس الصفحة وبيتحول للوحة المدرس */
+    /* صفحة دخول الطلبة للطلبة بس: حساب المدرس بيترفض بنفس الرسالة العامة، وبيدخل من صفحة دخول المدرس */
+    if(TEACH){await D.logout();throw BADLOGIN}
     return P;
   },
   async teacherLogin(pw,phone){
