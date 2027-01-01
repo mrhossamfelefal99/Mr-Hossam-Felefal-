@@ -126,10 +126,10 @@ window.XT={
   wire(tab,arg,cs){
     const $=id=>document.getElementById(id);
     if(tab==="announce"){$("af2").onsubmit=async e=>{e.preventDefault();await DB.t_addAnnouncement($("at").value,$("al").value);toast("تم النشر ");window.APP.route()};
-      document.querySelectorAll("[data-da]").forEach(b=>b.onclick=async()=>{await DB.t_delAnnouncement(b.dataset.da);window.APP.route()})}
+      document.querySelectorAll("[data-da]").forEach(b=>b.onclick=async()=>{await DB.t_trashAnnouncement(b.dataset.da);window.APP.route()})}
     if(tab==="homework"){$("hwf").onsubmit=async e=>{e.preventDefault();await DB.t_saveHomework({course_id:$("hc").value,title:$("ht2").value,desc:$("hd").value,due:$("hdue").value});toast("تم ");window.APP.route()};
       document.querySelectorAll("[data-sf]").forEach(b=>b.onclick=()=>window.APP.openFile("submissions",b.dataset.sf));
-      document.querySelectorAll("[data-dh]").forEach(b=>b.onclick=async()=>{if(confirm("حذف الواجب؟")){await DB.t_delHomework(b.dataset.dh);window.APP.route()}});
+      document.querySelectorAll("[data-dh]").forEach(b=>b.onclick=async()=>{if(confirm("ينقل الواجب لصفحة المحذوفات؟ تقدر ترجعه من هناك.")){await DB.t_trashHomework(b.dataset.dh);window.APP.route()}});
       document.querySelectorAll("[data-g]").forEach(f=>f.onsubmit=async e=>{e.preventDefault();const i=f.querySelectorAll("input");await DB.t_grade(f.dataset.g,i[0].value,i[1].value);toast("تم الحفظ ")})}
     if(tab==="settings"){
       $("sf").onsubmit=async e=>{e.preventDefault();const o=Object.assign({},await DB.settings());["BRAND","TEACHER_NAME","TAGLINE","HERO_BADGE","BIO","GRADE","LOGO_URL","LOGO_LETTER","PHOTO_URL","COLOR_PRIMARY","COLOR_ACCENT","WHATSAPP","PAYMENT_INFO","LIVE_TITLE","LIVE_AT","LIVE_LINK"].forEach(k=>o[k]=$("s_"+k).value.trim());o.SUBJECTS=$("s_SUBJECTS").value.split(/[,،]/).map(x=>x.trim()).filter(Boolean);o.WHATSAPP=o.WHATSAPP.replace(/\D/g,"");await DB.t_saveSettings(o);toast("تم الحفظ ");window.APP.route()};

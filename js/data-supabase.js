@@ -174,6 +174,14 @@ const D={
   async t_setStudentBanned(id,banned){await rpc("teacher_set_student_banned",{p_student:id,p_banned:!!banned})},
   async t_deleteStudent(id){await rpc("teacher_delete_student",{p_student:id})},
   async t_actions(sid){return rpc("teacher_actions_log",{p_student:sid||null})},
+  // سلة المحذوفات: كل حذف بيتحول لحذف ناعم قابل للرجوع
+  async t_trashCourse(id){return rpc("trash_course",{p_course:id})},
+  async t_trashLesson(id){return rpc("trash_lesson",{p_lesson:id})},
+  async t_trashAnnouncement(id){return rpc("trash_announcement",{p_id:id})},
+  async t_trashHomework(id){return rpc("trash_homework",{p_id:id})},
+  async t_trashStudent(id){return rpc("trash_student",{p_student:id})},
+  async t_trash(){return rpc("trash_list")},
+  async t_restore(id){return rpc("trash_restore",{p_id:id})},
   async t_questions(){return rpc("staff_questions")},
   async t_answer(id,text){await upd("questions","id="+eq(id),{answer:text})},
 

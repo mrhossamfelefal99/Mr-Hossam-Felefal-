@@ -488,7 +488,7 @@ async function teacher(tab,arg){
       <label class="f">الباقات (كل باقة في سطر: الاسم | عدد الشهور | السعر)</label><textarea class="inp" id="cpl" placeholder="شهري | 1 | 250 جنيه
 ٣ شهور | 3 | 650 جنيه
 باكدج الترم | 6 | 1200 جنيه">${esc((c.plans||[]).map(x=>[x.label,x.months||"",x.price||""].join(" | ")).join("\n"))}</textarea><label class="f">وصف</label><textarea class="inp" id="cd">${esc(c.desc)}</textarea><div id="lerr" class="err" hidden style="margin-top:10px"></div><div class="row" style="margin-top:12px"><button class="btn sm" id="lsave">حفظ</button></div></form></div>
-      ${dangerZone("cdel",c.title,"احذف الكورس نهائيًا","هيتشال الكورس «"+c.title+"» ومعاه "+ls.length+" درس، وكويزاته، وأكواده، واشتراكات الطلبة فيه، وتعليقاتهم. مفيش رجوع بعد كده.")}
+      ${dangerZone("cdel",c.title,"احذف الكورس نهائيًا","هيتشال الكورس «"+c.title+"» ومعاه "+ls.length+" درس، وكويزاته، وأكواده، واشتراكات الطلبة فيه. بيروح صفحة المحذوفات وترجعه من هناك في أي وقت.")}
       <div class="row" style="margin-bottom:10px"><h3>الدروس (${ls.length})</h3><span class="sp"></span><button class="btn sm" id="nl">+ درس جديد</button></div>
       <div id="lf"></div>
       <div class="lesson-list">${ls.map(l=>`<div class="lrow"><span class="n">${l.ord}</span><span class="t">${esc(l.title)}${l.free?` <span class="pill ok">مجاني</span>`:""}</span><button class="btn sm ghost" data-e="${l.id}">تعديل</button></div>`).join("")}</div>`;
@@ -551,14 +551,14 @@ function wireTeacher(tab,arg,cs){
   const rs=$("rs"); if(rs) rs.onclick=async()=>{if(confirm("متأكد؟ هيمسح كل بيانات التجربة")){await DB.t_resetDemo();toast("تم");teacher("home")}};
   const nc=$("nc"); if(nc) nc.onclick=async()=>{const c=await DB.t_saveCourse({title:"كورس جديد",desc:"",grade:C.GRADE,subject:(C.SUBJECTS||[""])[0]});location.hash="#/teacher/courses/"+c.id};
   const cf=$("cf"); if(cf){cf.onsubmit=async e=>{e.preventDefault();await DB.t_saveCourse({id:arg,title:$("ct").value,desc:$("cd").value,subject:$("cs").value,grade:$("cgr").value,track:$("ctr").value,plans:parsePlans($("cpl").value),price:$("cpr").value,old_price:$("cpo").value,month:$("cmo").value,starts:$("cst").value,is_free:$("cfr").checked});toast("تم الحفظ ")};
-    wireDanger("cdel",(cs.find(x=>x.id===arg)||{}).title,async()=>{await DB.t_delCourse(arg);location.hash="#/teacher/courses"});
+    wireDanger("cdel",(cs.find(x=>x.id===arg)||{}).title,async()=>{await DB.t_trashCourse(arg);location.hash="#/teacher/courses"});
     const form=async l=>{ $("lf").innerHTML=`<form id="lform" class="card" style="margin-bottom:14px"><h3>${l.id?"تعديل الدرس":"درس جديد"}</h3><label class="f">عنوان الدرس</label><input class="inp" id="lt" value="${esc(l.title||"")}" required><label class="f">لينك فيديو يوتيوب (Unlisted)</label><input class="inp" id="lv" dir="ltr" value="${esc(l.video||"")}" placeholder="https://youtu.be/..."><label class="f">لينك ملف PDF (Google Drive أو غيره)</label><input class="inp" id="lp" dir="ltr" value="${esc(l.pdf_url||"")}"><label class="f">أو ارفع ملف (حتى 50 ميجا، للمشتركين بس)</label><div class="mini" style="margin-top:-4px">الفيديو الطويل ارفعه على يوتيوب وحط اللينك فوق.</div><input class="inp" type="file" id="lfile" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt"><div class="mini" id="lfmeta" style="margin-top:4px"></div><div id="lup" hidden style="margin-top:8px"><div style="height:8px;background:var(--line2);border-radius:6px;overflow:hidden"><i id="lupf" style="display:block;height:100%;width:0;background:var(--gold);transition:width .25s"></i></div><div class="mini" id="lupt" style="margin-top:4px"></div></div> ${l.file_path?`<div class="mini">فيه ملف مرفوع. رفع ملف جديد هيستبدله.</div>`:""}
       <label class="f">ملفات الدرس (كل ملف في سطر: الاسم | الرابط)، زي مذكرة أو سبورة أو واجب أو امتحان مطبوع</label><textarea class="inp" id="lfs" dir="auto" placeholder="مذكرة الدرس | https://drive.google.com/...
 ورقة الواجب | https://drive.google.com/...">${esc((l.files||[]).map(x=>[x.label,x.url].join(" | ")).join("\n"))}</textarea>
       <label class="f">أجزاء الحصة (كل جزء في سطر: العنوان | الرابط)، لو الحصة مقسمة أكتر من جزء</label><textarea class="inp" id="lpt" dir="auto" placeholder="الجزء الأول | https://youtu.be/...
 الجزء الثاني | https://youtu.be/...">${esc((l.parts||[]).map(x=>[x.title,x.url].join(" | ")).join("\n"))}</textarea>
       <label class="f">يتفتح للطلاب في (جدول الحصص، سيبها فاضية علشان يفتح فوراً)</label><input class="inp" id="lrel" type="datetime-local" value="${esc(dtl(l.release_at))}">
-      <label class="f">ملاحظات</label><textarea class="inp" id="ln">${esc(l.notes||"")}</textarea><label class="f"><input type="checkbox" id="lfree" ${l.free?"checked":""}> درس مجاني للتجربة</label><div id="lerr" class="err" hidden style="margin-top:10px"></div><div class="row" style="margin-top:12px"><button class="btn sm" id="lsave">حفظ</button></div></form>${l.id?dangerZone("ld",l.title,"احذف الدرس نهائيًا","هيتشال الدرس «"+l.title+"» بملفاته وتعليقاته. مفيش رجوع."):""}`;
+      <label class="f">ملاحظات</label><textarea class="inp" id="ln">${esc(l.notes||"")}</textarea><label class="f"><input type="checkbox" id="lfree" ${l.free?"checked":""}> درس مجاني للتجربة</label><div id="lerr" class="err" hidden style="margin-top:10px"></div><div class="row" style="margin-top:12px"><button class="btn sm" id="lsave">حفظ</button></div></form>${l.id?dangerZone("ld",l.title,"احذف الدرس نهائيًا","هيتشال الدرس «"+l.title+"» بملفاته وتعليقاته. بيروح صفحة المحذوفات وترجعه من هناك في أي وقت."):""}`;
       $("lform").onsubmit=async e=>{e.preventDefault();
       const btn=$("lsave"),errBox=$("lerr"),showErr=m=>{errBox.hidden=!m;errBox.textContent=m||""};
       showErr("");
@@ -595,7 +595,7 @@ function wireTeacher(tab,arg,cs){
         if(m)m.textContent=(over?"⚠ ":"")+"الملف: "+f.name+" — "+mb2(f.size)+(over?" (أكبر من الحد "+DB.maxUploadMb()+" ميجا)":"")+(/^image\//.test(f.type)&&f.size>350*1024?" · هيتضغط قبل الرفع":"");
         if(b)b.hidden=true;
       };
-      if(l.id) wireDanger("ld",l.title,async()=>{await DB.t_delLesson(l.id);teacher("courses",arg)});
+      if(l.id) wireDanger("ld",l.title,async()=>{await DB.t_trashLesson(l.id);teacher("courses",arg)});
       $("lf").scrollIntoView({behavior:"smooth"})};
     $("nl").onclick=()=>form({});
     document.querySelectorAll("[data-e]").forEach(b=>b.onclick=async()=>form(await DB.lesson(b.dataset.e)));

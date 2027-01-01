@@ -324,7 +324,7 @@ const ACTN={password:"تغيير باسورد",ban:"حظر من المنصة",un
 const oldTabs=window.AdminTabs;
 window.AdminTabs=role=>{
   const base=oldTabs?oldTabs(role):[["home","نظرة عامة"]];
-  const extra=[["live","الحصص اللايف"]];
+  const extra=[["live","الحصص اللايف"],["trash","المحذوفات"]];
   const allow={owner:null,assistant:null,moderator:[]}[role];
   const add=allow===null||allow?extra:[];
   const out=base.slice();const i=out.findIndex(t=>t[0]==="codes");
@@ -438,7 +438,7 @@ XT.students=async(arg,cs)=>{
     </div>
     <div class="card" style="margin-top:18px;border-color:rgba(220,70,70,.45);background:var(--surface2)">
       <h3 style="color:#d9534f;font-size:15px">منطقة خطر</h3>
-      <p class="mini" style="margin:6px 0 12px;line-height:1.8">هيتشال حساب «${esc(s.name)}» نهائيًا، ومعاه اشتراكاته، والأكواد اللي استخدمها، ودرجاته، وواجباته وتعليقاته. مفيش رجوع بعد كده.</p>
+      <p class="mini" style="margin:6px 0 12px;line-height:1.8">حساب «${esc(s.name)}» هيتوقف عن الدخول ويروح صفحة المحذوفات، ومعاه اشتراكاته ودرجاته. ترجعه من هناك في أي وقت.</p>
       <label class="f">اكتب «${esc(s.name)}» بالحرف علشان التأكيد</label>
       <input class="inp" id="sdel-in" autocomplete="off" dir="auto" placeholder="${esc(s.name)}">
       <div class="row" style="margin-top:10px"><button type="button" class="btn sm red" id="sdel" data-name="${esc(s.name)}" disabled>احذف حساب الطالب نهائيًا</button></div>
@@ -461,6 +461,14 @@ XT.students=async(arg,cs)=>{
 };
 
 /* ---- ربط الأزرار ---- */
+/* ---- المحذوفات: كل حذف قابل للرجوع ---- */
+const TRK={course:"كورس",lesson:"درس",announcement:"إعلان",homework:"واجب",student:"حساب طالب"};
+XT.trash=async()=>{
+  let list=[];try{list=await DB.t_trash()}catch(e){return `<div class="err">${esc(String(e))}</div>`}
+  return `<div class="card" style="margin-bottom:14px"><h3>المحذوفات</h3><p class="mini" style="margin-top:6px">أي حذف في المنصة بييجي هنا الأول: الكورسات والدروس والإعلانات والواجبات وحسابات الطلاب. اضغط «رجّعه» ويرجع زي ما كان، بتاريخ الحذف ومين اللي حذفه. مفيش حذف نهائي من الواجهة.</p></div>
+  ${list.length?list.map(x=>`<div class="rowcard" style="margin-bottom:8px"><span class="av">${x.kind==="course"?"▦":x.kind==="lesson"?"▤":x.kind==="student"?"◍":"✎"}</span><div class="rt"><b>${esc(x.label||"(بدون اسم)")}</b><span>${esc(TRK[x.kind]||x.kind)}${x.items?" · "+esc(x.items):""} · اتحذف ${fdate(x.deleted_at)}${x.by?" · "+esc(x.by):""}</span></div><button class="btn sm" data-restore="${x.id}">رجّعه</button></div>`).join(""):`<div class="empty-state">مفيش حاجة محذوفة. أي حذف هيظهر هنا.</div>`}`;
+};
+
 V.wire=function(tab,arg,cs){
   if(tab==="codes"){
     const ty=$("ktype");
@@ -492,6 +500,13 @@ V.wire=function(tab,arg,cs){
       toast("اتضافت الحصة");window.APP.route();
     };
     document.querySelectorAll("[data-lvd]").forEach(b=>b.onclick=async()=>{try{await V.delLive(b.dataset.lvd)}catch(e){toast(String(e));return}toast("اتشالت");window.APP.route()});
+  }
+  if(tab==="trash"){
+    document.querySelectorAll("[data-restore]").forEach(b=>b.onclick=async()=>{
+      if(!confirm("هيرجع زي ما كان. تمام؟"))return;
+      b.disabled=true;const t=b.textContent;b.textContent="بيرجع...";
+      try{await DB.t_restore(b.dataset.restore);toast("رجع");window.APP.route()}catch(x){b.textContent=t;b.disabled=false;toast(String(x))}
+    });
   }
   if(tab==="students"&&arg){
     const go=()=>window.APP.route();
@@ -527,7 +542,7 @@ V.wire=function(tab,arg,cs){
         if(delb.disabled)return;
         if(!confirm("آخر تأكيد: هيتشال حساب "+need+" نهائيًا ومعاه كل بياناته. مفيش رجوع."))return;
         delb.disabled=true;const t=delb.textContent;delb.textContent="بيتحذف...";
-        try{await DB.t_deleteStudent(arg);toast("اتحذف الحساب");location.hash="#/teacher/students"}catch(x){delb.textContent=t;delb.disabled=false;toast(String(x))}
+        try{await DB.t_trashStudent(arg);toast("راح المحذوفات — تقدر ترجعه");location.hash="#/teacher/students"}catch(x){delb.textContent=t;delb.disabled=false;toast(String(x))}
       };
     }
   }
