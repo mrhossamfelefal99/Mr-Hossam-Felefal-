@@ -1,0 +1,9 @@
+# Mr. Hossam Felefal
+User-agent: *
+Allow: /
+# ملفات قاعدة البيانات والسكربتات وصفحات داخلية — مش للفهرسة
+Disallow: /supabase/
+Disallow: /scripts/
+Disallow: /onboard.html
+
+Sitemap: https://mrhossamfelefal99.github.io/Mr-Hossam-Felefal-/sitemap.xml
