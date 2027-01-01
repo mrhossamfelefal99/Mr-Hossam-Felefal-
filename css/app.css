@@ -340,3 +340,11 @@ a.card.course:hover .thumb svg{transform:scale(1.12)}.course .thumb svg{transiti
 .thread .tm{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:0 0 auto}
 .thread .tm i{font-style:normal;font-size:11px;color:var(--mute)}
 .badge{min-width:19px;height:19px;border-radius:10px;background:var(--bad);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 5px}
+
+/* أيقونة الدعم العايمة: ذهبي بهوية الموقع، ومش بتغطي حاجة على الموبايل */
+.fab-sup{position:fixed;left:16px;bottom:18px;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;z-index:30;
+  background:linear-gradient(135deg,var(--gold),var(--gold2));color:#12161f;box-shadow:0 10px 26px rgba(232,184,74,.38),0 0 0 1px rgba(232,184,74,.35)}
+.fab-sup:active{transform:scale(.95)}
+.fab-sup svg{display:block}
+.fab-sup .fdot{position:absolute;top:-3px;inset-inline-end:-3px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--bad);color:#fff;font-size:11px;font-weight:800;line-height:19px;text-align:center;box-shadow:0 0 0 2px var(--bg)}
+@media (pointer:coarse){.fab-sup{bottom:78px;left:14px;width:50px;height:50px}}

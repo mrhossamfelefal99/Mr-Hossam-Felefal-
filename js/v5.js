@@ -102,6 +102,15 @@ function wireChat(role,studentId){
 
 /* ---------- جرس الطالب ---------- */
 function badgeEl(){
+  const fab=$("fabSup");
+  if(fab&&!fab.dataset.nw){
+    fab.dataset.nw="1";
+    fab.addEventListener("click",e=>{
+      if(!me()){e.preventDefault();try{sessionStorage.setItem("after_login","support")}catch(x){};location.hash="#/login";return}
+      try{sessionStorage.removeItem("after_login")}catch(x){}
+    });
+  }
+  if(fab&&!fab._t){fab._t=setInterval(updateFab,45000);updateFab()}
   const bell=$("bell"); if(!bell) return null;
   let b=bell.querySelector(".ncount");
   if(!b){b=document.createElement("b");b.className="ncount";b.hidden=true;bell.appendChild(b)}
@@ -116,6 +125,16 @@ function setBadge(n){
 async function loadNotifs(){
   const m=me(); if(!m||m.is_teacher) return [];
   try{const list=await DB.notifMine();return Array.isArray(list)?list:[]}catch(e){return []}
+}
+async function updateFab(){
+  const fab=$("fabSup"); if(!fab) return;
+  const m=me(); if(!m||m.is_teacher){const d=$("fabDot");if(d)d.hidden=true;return}
+  try{
+    const s=await DB.supportMy();
+    const n=(s&&s.unread)||0;
+    const d=$("fabDot"); if(!d) return;
+    d.textContent=n>9?"9+":String(n); d.hidden=!n;
+  }catch(e){}
 }
 async function refreshNotifBadge(){
   const list=await loadNotifs();
@@ -204,6 +223,7 @@ window.XT.wire=function(tab,arg,cs){
 /* ---------- تشغيل ---------- */
 document.addEventListener("DOMContentLoaded",()=>{
   setTimeout(bootStudent,900);
+  setTimeout(()=>{try{const f=sessionStorage.getItem("after_login");if(f&&me()){sessionStorage.removeItem("after_login");location.hash="#/support"}}catch(e){}},1400);
   // أي صفحة بتترسم: نضبط الجرس (بعد الدخول/الخروج)
   let last="";
   setInterval(()=>{
@@ -211,5 +231,5 @@ document.addEventListener("DOMContentLoaded",()=>{
     if(k!==last){last=k;if(m&&!m.is_teacher)setTimeout(bootStudent,600);else setBadge(0)}
   },2000);
 });
-window.V5={refreshNotifBadge,notifModal,setBadge};
+window.V5={refreshNotifBadge,notifModal,setBadge,updateFab};
 })();
