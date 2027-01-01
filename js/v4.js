@@ -503,19 +503,19 @@ V.wire=function(tab,arg,cs){
       if(p1!==p2){msg.textContent="الباسوردين مش زي بعض";return}
       if(!confirm("هتغيّر باسورد "+nm+". هيدخل بالباسورد الجديد من دلوقتي. تمام؟"))return;
       ps.disabled=true;msg.textContent="";
-      try{await DB.t_setStudentPassword(arg,p1);toast("اتغيّر الباسورد");go()}catch(x){msg.textContent=String(x);ps.disabled=false}
+      try{await DB.t_setStudentPassword(arg,p1);toast("اتغيّر الباسورد");setTimeout(()=>location.reload(),400)}catch(x){msg.textContent=String(x);ps.disabled=false}
     };
     document.querySelectorAll("[data-ban]").forEach(b=>b.onclick=async()=>{
       const nm=b.dataset.name||"الطالب";
       if(!confirm("هتحظر "+nm+" من المنصة. مش هيقدر يدخل لحد ما ترفع الحظر. تمام؟"))return;
       b.disabled=true;
-      try{await DB.t_setStudentBanned(arg,true);toast("اتحظر من المنصة");go()}catch(x){b.disabled=false;toast(String(x))}
+      try{await DB.t_setStudentBanned(arg,true);toast("اتحظر من المنصة");setTimeout(()=>location.reload(),400)}catch(x){b.disabled=false;toast(String(x))}
     });
     document.querySelectorAll("[data-unban]").forEach(b=>b.onclick=async()=>{
       const nm=b.dataset.name||"الطالب";
       if(!confirm("هترفع الحظر عن "+nm+" ويرجع يدخل المنصة؟"))return;
       b.disabled=true;
-      try{await DB.t_setStudentBanned(arg,false);toast("اترفع الحظر");go()}catch(x){b.disabled=false;toast(String(x))}
+      try{await DB.t_setStudentBanned(arg,false);toast("اترفع الحظر");setTimeout(()=>location.reload(),400)}catch(x){b.disabled=false;toast(String(x))}
     });
     const delb=$("sdel"),din=$("sdel-in");
     if(delb&&din){
