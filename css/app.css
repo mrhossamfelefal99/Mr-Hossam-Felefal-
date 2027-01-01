@@ -348,3 +348,7 @@ a.card.course:hover .thumb svg{transform:scale(1.12)}.course .thumb svg{transiti
 .fab-sup svg{display:block}
 .fab-sup .fdot{position:absolute;top:-3px;inset-inline-end:-3px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--bad);color:#fff;font-size:11px;font-weight:800;line-height:19px;text-align:center;box-shadow:0 0 0 2px var(--bg)}
 @media (pointer:coarse){.fab-sup{bottom:78px;left:14px;width:50px;height:50px}}
+
+/* اللوجو واسم الموقع فوق: لينك للرئيسية في كل الصفحات */
+header .logo{cursor:pointer;text-decoration:none}
+header .logo:hover{opacity:.92}
