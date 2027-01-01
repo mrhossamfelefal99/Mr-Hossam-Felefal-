@@ -385,6 +385,8 @@ footer{padding:26px 0 0;font-size:13px}
   box-shadow:0 10px 26px rgba(37,211,102,.28)}
 .wa-cta:active{transform:scale(.99)}
 @media(max-width:899px){
+  /* Keep a clearance after every route, including pages whose last section is outside main.page/footer. */
+  #app{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
   /* the tab bar is fixed at the bottom: the document has to end above it, or the last
      block of every page sits underneath the bar and cannot be reached */
   footer{padding-bottom:calc(84px + env(safe-area-inset-bottom))}

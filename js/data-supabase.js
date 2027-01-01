@@ -18,6 +18,7 @@ const newKey=()=>{const u=new Uint8Array(24);crypto.getRandomValues(u);return [.
 const setKey=k=>{SKEY=k||"";if(k)localStorage.setItem(KK,k);else localStorage.removeItem(KK)};
 const saveS=s=>{SES=s;if(!s)setKey("");if(s)localStorage.setItem(SK,JSON.stringify(s));else localStorage.removeItem(SK)};
 const arMsg=m=>{m=String(m||"");
+  if(/banned/i.test(m)) return "حسابك موقوف من المنصة. كلّم المدرس لو محتاج ترجع.";
   if(/already registered|already been registered/i.test(m)) return "الرقم ده مسجل قبل كده، سجل دخول";
   if(/invalid login|invalid_credentials/i.test(m)) return "الرقم أو الباسورد غلط";
   if(/rate limit|too many/i.test(m)) return "محاولات كتير، استنى شوية وجرب تاني";
@@ -156,6 +157,11 @@ const D={
   async t_students(){
     const [ps,en,pr,at]=await Promise.all([rpc("staff_students"),q("enrollments","select=*"),q("progress","select=student_id,lesson_id"),q("attempts","select=*")]);
     return ps.map(s=>({...s,created:s.created_at,enrollments:en.filter(e=>e.student_id===s.id).map(e=>({...e,expires:ms(e.expires_at)})),done:pr.filter(p=>p.student_id===s.id).length,attempts:at.filter(a=>a.student_id===s.id).map(a=>({...a,at:ms(a.at)}))}))},
+  // صلاحيات المدرس على حساب الطالب: باسورد، حظر، حذف، وسجل الإجراءات
+  async t_setStudentPassword(id,pw){await rpc("teacher_set_student_password",{p_student:id,p_password:String(pw||"")})},
+  async t_setStudentBanned(id,banned){await rpc("teacher_set_student_banned",{p_student:id,p_banned:!!banned})},
+  async t_deleteStudent(id){await rpc("teacher_delete_student",{p_student:id})},
+  async t_actions(sid){return rpc("teacher_actions_log",{p_student:sid||null})},
   async t_questions(){return rpc("staff_questions")},
   async t_answer(id,text){await upd("questions","id="+eq(id),{answer:text})},
 

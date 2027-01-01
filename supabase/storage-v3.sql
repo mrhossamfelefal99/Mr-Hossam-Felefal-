@@ -1,6 +1,6 @@
--- ملفات الكورسات (PDF وصور) خاصة: بتتفتح للمشتركين بس. وملفات تسليم الواجبات خاصة بالطالب والفريق.
+-- ملفّات الكورسات خاصة. الحد وقائمة الأنواع مطابقتان لإعداد التخزين الحي؛ قواعد القراءة والكتابة بالسياسات أدناه.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values
- ('materials','materials',false,20971520,array['application/pdf','image/png','image/jpeg','image/webp']),
+ ('materials','materials',false,52428800,array['application/pdf','image/png','image/jpeg','image/webp','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','text/plain']),
  ('submissions','submissions',false,10485760,array['application/pdf','image/png','image/jpeg','image/webp'])
 on conflict (id) do update set public=false, file_size_limit=excluded.file_size_limit, allowed_mime_types=excluded.allowed_mime_types;
 drop policy if exists "materials read" on storage.objects;

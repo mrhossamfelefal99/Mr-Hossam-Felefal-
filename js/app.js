@@ -1,6 +1,8 @@
 (function(){
 const C=window.CONFIG,BASE=Object.assign({},window.CONFIG),DB=window.DB,$app=document.getElementById("app");
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const normPhone=v=>String(v==null?"":v).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g,"");
+const EG_MOBILE=/^01[0125]\d{8}$/;
 const safeUrl=u=>{u=String(u||"").trim();return /^(https?:\/\/|icons\/|assets\/|\.\/|data:image\/(png|jpeg|webp);base64,)/i.test(u)?u:""};
 const toast=m=>{const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("show"),2400)};
 const driveId=v=>{const m=(v||"").match(/drive\.google\.com\/file\/d\/([\w-]+)/);return m?m[1]:""};
@@ -17,7 +19,7 @@ function applyTheme(){const r=document.documentElement.style;const p=C.COLOR_PRI
  [[fh,"--disp",C.FONT_HEAD],[fb,"--body",C.FONT_BODY]].forEach(([f,v,n])=>{if(f){r.setProperty(v,`'${n}',system-ui,Tahoma,sans-serif`);if(f!=="builtin"&&!document.querySelector(`link[data-f="${n}"]`)){const l=document.createElement("link");l.rel="stylesheet";l.dataset.f=n;l.href="https://fonts.googleapis.com/css2?family="+f+"&display=swap";document.head.appendChild(l)}}else r.removeProperty(v)});
  if(C.RADIUS!==undefined&&C.RADIUS!==""&&!isNaN(+C.RADIUS))r.setProperty("--r",Math.max(0,Math.min(32,+C.RADIUS))+"px");else r.removeProperty("--r");
  if(C.FAVICON_URL&&safeUrl(C.FAVICON_URL)){let l=document.querySelector("link[rel=icon]");if(!l){l=document.createElement("link");l.rel="icon";document.head.appendChild(l)}l.href=safeUrl(C.FAVICON_URL)}
- document.title=C.BRAND+" | "+(C.GRADE||"");const m=document.querySelector('meta[name=theme-color]');if(m)m.content=p}
+ document.title=C.BRAND;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=p}
 /* صلاحية المدرس: الدور جاي من السيرفر (my_role)، مش من فلاج محلي */
 const isTeacherAccount=()=>{try{return DB.isStaff()&&DB.role()!=="student"}catch(e){return false}};
 window.APP={applyTheme,safeUrl,esc,toast,ytId,fdate,wa,intl,C,DB,shell:null,getMe:()=>me,route:()=>route(),start:()=>route()};
@@ -76,7 +78,7 @@ const footer=()=>{const S_=SUP();const sup=[];
  if(S_.HOTLINE)sup.push(`<a class="sup" dir="ltr" href="tel:${esc(S_.HOTLINE)}"><i>☎</i><div dir="rtl">الخط الساخن<div class="mini">${esc(S_.HOTLINE)}</div></div></a>`);
  if(safeUrl(S_.FACEBOOK))sup.push(`<a class="sup" target="_blank" rel="noopener" href="${esc(safeUrl(S_.FACEBOOK))}"><i>f</i><div>فيسبوك<div class="mini">صفحة المدرس</div></div></a>`);
  if(safeUrl(S_.GROUP))sup.push(`<a class="sup" target="_blank" rel="noopener" href="${esc(safeUrl(S_.GROUP))}"><i>◎</i><div>جروب الطلاب<div class="mini">أسئلة ومناقشات</div></div></a>`);
- return `<footer>${sup.length?`<div class="wrap" style="margin-bottom:22px"><div class="support-grid">${sup.join("")}</div></div>`:""}<div class="wrap fgrid"><div><b class="fb">${esc(C.BRAND)}</b><p>${esc(C.BIO||"")}</p></div><div><h4>روابط</h4><a href="#/">الرئيسية</a><a href="#/courses">الكورسات</a><a href="#/live">الحصص اللايف</a><a href="#/search">بحث</a><a href="#/schedule">المواعيد</a><a href="#/plans">الاشتراك</a><a href="#/leaderboard">المتصدرين</a><a href="#/store">المتجر</a><a href="#/verify">التحقق من شهادة</a><a href="#/support">الدعم</a></div><div><h4>تواصل</h4><span>${esc(C.TEACHER_NAME)}</span>${(C.SUBJECTS||[]).length?`<span>${esc(C.SUBJECTS.join(" - "))}${C.GRADE?" - "+esc(C.GRADE):""}</span>`:""}${C.WHATSAPP?`<a target="_blank" rel="noopener" href="${wa(esc(C.WHATSAPP),"أهلاً")}">واتساب</a>`:""}${S_.HOTLINE?`<a dir="ltr" href="tel:${esc(S_.HOTLINE)}">${esc(S_.HOTLINE)}</a>`:""}</div></div><div class="wrap fcopy">جميع الحقوق محفوظة ${new Date().getFullYear()} - ${esc(C.BRAND)}</div>${["","#","#/"].includes(location.hash)?`<div class="wrap fteacher"><a href="#/teacher-login">دخول المدرس</a></div>`:""}</footer>`};
+ return `<footer>${sup.length?`<div class="wrap" style="margin-bottom:22px"><div class="support-grid">${sup.join("")}</div></div>`:""}<div class="wrap fgrid"><div><b class="fb">${esc(C.BRAND)}</b><p>${esc(C.BIO||"")}</p></div><div><h4>روابط</h4><a href="#/">الرئيسية</a><a href="#/courses">الكورسات</a><a href="#/live">الحصص اللايف</a><a href="#/search">بحث</a><a href="#/schedule">المواعيد</a><a href="#/plans">الاشتراك</a><a href="#/leaderboard">المتصدرين</a><a href="#/store">المتجر</a><a href="#/verify">التحقق من شهادة</a><a href="#/support">الدعم</a></div><div><h4>تواصل</h4><span>${esc(C.TEACHER_NAME)}</span>${(C.SUBJECTS||[]).length?`<span>${esc(C.SUBJECTS.join(" - "))}</span>`:""}${C.WHATSAPP?`<a target="_blank" rel="noopener" href="${wa(esc(C.WHATSAPP),"أهلاً")}">واتساب</a>`:""}${S_.HOTLINE?`<a dir="ltr" href="tel:${esc(S_.HOTLINE)}">${esc(S_.HOTLINE)}</a>`:""}</div></div><div class="wrap fcopy">جميع الحقوق محفوظة ${new Date().getFullYear()} - ${esc(C.BRAND)}</div>${["","#","#/"].includes(location.hash)?`<div class="wrap fteacher"><a href="#/teacher-login">دخول المدرس</a></div>`:""}</footer>`};
 
 // ---------- الصفحات ----------
 async function lastLesson(){
@@ -127,7 +129,7 @@ async function home(){
     <div class="cta"><a class="btn lg" href="${me?"#/courses":"#/signup"}">${me?"روح للكورسات":"سجل دلوقتي مجانا"}</a><a class="btn lg light" href="#/courses">شوف الكورسات</a></div>
     <div class="trust"><div class="stack"><img src="assets/s1.jpg" alt=""><img src="assets/s2.jpg" alt=""><i>${ic("users",18)}</i></div><span>دروس، كويزات، ومتابعة ولي الأمر في مكان واحد</span></div></div>
     <div class="hv rv"><div class="frame"><img src="${esc(heroImg)}" alt="${esc(nameRaw)}" fetchpriority="high"><div class="shade"></div>
-      <div class="plate"><b>${esc(nameRaw)}</b><span>${esc((C.SUBJECTS||[]).join(" - "))}${C.GRADE?" - "+esc(C.GRADE):""}</span></div></div>
+      <div class="plate"><b>${esc(nameRaw)}</b><span>${esc(C.SUBJECT_LINE||(C.SUBJECTS||[]).join(" - "))}</span></div></div>
       <div class="chip c1"><span class="ring" style="--p:92"><b>92%</b></span><div><b>نتيجة الكويز</b><span>اتصحح فوراً</span></div></div>
       <div class="chip c2"><i>${ic("shield",20)}</i><div><b>تقرير ولي الأمر</b><span>جاهز بلينك خاص</span></div></div>
       <div class="chip c3"><i>${ic("play",20)}</i><div><b>كمّل من حيث وقفت</b><span>الدرس التالي</span></div></div></div>
@@ -182,7 +184,7 @@ async function courses(){
   const tracks=[...new Set(all.map(c=>c.track).filter(Boolean))];
   const grades=[...new Set(all.map(c=>c.grade).filter(Boolean))];
   let cs=all;
-  if(me&&me.grade) cs=cs.filter(c=>!c.grade||c.grade===me.grade);
+  if(me&&!isTeacherAccount()) cs=cs.filter(c=>!!me.grade&&c.grade===me.grade);
   if(subj)cs=cs.filter(c=>c.subject===subj);
   if(track)cs=cs.filter(c=>(c.track||"")===track);
   if(gr)cs=cs.filter(c=>(c.grade||"")===gr);
@@ -194,8 +196,10 @@ async function courses(){
 }
 
 async function course(id){
-  const [c,ls,en,pr,qs,hws]=await Promise.all([DB.course(id),DB.lessons(id),me?DB.enrolled(me.id,id):false,me?DB.progress(me.id):[],DB.quizzesForCourse(id),DB.homeworkFor(id)]);
+  const c=await DB.course(id);
   if(!c) return notFound();
+  if(me&&!isTeacherAccount()&&(!me.grade||c.grade!==me.grade)){toast("الكورس ده مش متاح لصفك");location.hash="#/courses";return}
+  const [ls,en,pr,qs,hws]=await Promise.all([DB.lessons(id),me?DB.enrolled(me.id,id):false,me?DB.progress(me.id):[],DB.quizzesForCourse(id),DB.homeworkFor(id)]);
   const isOpen=l=>!l.release_at||new Date(l.release_at)<=new Date()||isTeacherAccount();
   const can=l=>en||l.free||isTeacherAccount();
   const canSee=l=>can(l)&&isOpen(l);
@@ -241,7 +245,9 @@ const cmHtml=cm=>{const top=cm.filter(x=>!x.parent_id),one=x=>`<div class="q-ite
   return top.map(x=>one(x)+cm.filter(r=>r.parent_id===x.id).map(r=>`<div style="margin-inline-start:24px">${one(r)}</div>`).join("")+(isTeacherAccount()?`<form data-rp="${x.id}" class="row" style="margin:6px 24px 12px"><input class="inp sp" placeholder="رد..." maxlength="500" required><button class="btn sm">رد</button></form>`:"")).join("")||`<p class="mini">مفيش تعليقات لسه. كن أول واحد.</p>`};
 async function lesson(id){
   const l=await DB.lesson(id); if(!l) return notFound();
-  const c=await DB.course(l.course_id); const en=me?await DB.enrolled(me.id,c.id):false;
+  const c=await DB.course(l.course_id); if(!c) return notFound();
+  if(me&&!isTeacherAccount()&&(!me.grade||c.grade!==me.grade)){toast("الدرس ده مش متاح لصفك");location.hash="#/courses";return}
+  const en=me?await DB.enrolled(me.id,c.id):false;
   if(!(en||l.free||isTeacherAccount())){toast("الدرس ده محتاج تفعيل الكورس");location.hash="#/course/"+c.id;return}
   if(l.release_at&&new Date(l.release_at)>new Date()&&!isTeacherAccount()){
     shell(`<main class="page"><div class="wrap"><div class="crumb"><a href="#/course/${c.id}">${esc(c.title)}</a></div>
@@ -339,7 +345,7 @@ function gradeOptions(){
 async function authPage(mode){
   const su=mode==="signup";
   const pts=[["شرح منظم","كل درس بترتيبه، وتكمل من حيث وقفت"],["كويزات بتتصحح فوراً","وتغلطاتك بتتجمع في بنك الأخطاء"],["متابعة لولي الأمر","لينك خاص بتقدمك ودرجاتك"]];
-  const ph=safeUrl(C.PHOTO_URL)||"assets/teacher.jpg";const side=`<div class="side"><div class="side-photo"><img src="${esc(ph)}" alt="${esc(C.TEACHER_NAME)}"><div class="sp-cap"><b>${esc(C.TEACHER_NAME)}</b><span>${esc((C.SUBJECTS||[]).join(" - "))}${C.GRADE?" - "+esc(C.GRADE):""}</span></div></div><span class="eyebrow">${esc(C.BRAND)}</span><h2 style="font-size:clamp(22px,2.4vw,30px);line-height:1.4;margin:6px 0 4px">${esc(C.TAGLINE||"")}</h2><p class="mini">${esc(C.BIO||"")}</p><div class="pts">${pts.map((x,i)=>`<div class="pt"><i>${i+1}</i><div><b style="display:block;font-size:13.5px">${x[0]}</b><span class="mini">${x[1]}</span></div></div>`).join("")}</div></div>`;
+  const ph=safeUrl(C.PHOTO_URL)||"assets/teacher.jpg";const side=`<div class="side"><div class="side-photo"><img src="${esc(ph)}" alt="${esc(C.TEACHER_NAME)}"><div class="sp-cap"><b>${esc(C.TEACHER_NAME)}</b><span>${esc((C.SUBJECTS||[]).join(" - "))}</span></div></div><span class="eyebrow">${esc(C.BRAND)}</span><h2 style="font-size:clamp(22px,2.4vw,30px);line-height:1.4;margin:6px 0 4px">${esc(C.TAGLINE||"")}</h2><p class="mini">${esc(C.BIO||"")}</p><div class="pts">${pts.map((x,i)=>`<div class="pt"><i>${i+1}</i><div><b style="display:block;font-size:13.5px">${x[0]}</b><span class="mini">${x[1]}</span></div></div>`).join("")}</div></div>`;
   shell(`<main class="page"><div class="wrap"><div class="auth">${side}
    <div class="form card">
     <div class="auth-band"></div><div class="ab-txt"><b>${esc(C.TEACHER_NAME)}</b><span>${esc(C.SUBJECT_LINE||C.HERO_BADGE||"")}</span></div>
@@ -349,8 +355,8 @@ async function authPage(mode){
     <form id="af">
      ${su?`<label class="f">الاسم الثلاثي</label><input class="inp" id="nm" autocomplete="name" placeholder="مثال: أحمد محمد علي" required>`:""}
      <label class="f">رقم الموبايل</label><input class="inp" id="ph" inputmode="numeric" autocomplete="tel" dir="ltr" placeholder="01xxxxxxxxx" required>
-     ${su?`<label class="f">رقم موبايل ولي الأمر <span class="mini">(اختياري - لمتابعة تقدمك)</span></label><input class="inp" id="pp" inputmode="numeric" dir="ltr" placeholder="01xxxxxxxxx">
-     <label class="f">الصف الدراسي</label><select class="inp" id="gr"><option value="">اختار الصف</option>${gradeOptions()}</select>`:""}
+     ${su?`<label class="f">رقم موبايل ولي الأمر</label><input class="inp" id="pp" inputmode="numeric" dir="ltr" placeholder="01xxxxxxxxx" required><p class="mini" style="margin-top:4px">ده رقم ولي الأمر، وبنستخدمه لمتابعة تقدم الطالب.</p>
+     <label class="f">الصف الدراسي</label><select class="inp" id="gr" required><option value="" selected disabled>اختار الصف</option>${gradeOptions()}</select>`:""}
      <label class="f">الباسورد</label><div class="pww"><input class="inp" id="pw" type="password" autocomplete="${su?"new-password":"current-password"}" dir="ltr" placeholder="••••••" required><button type="button" class="pwe" id="pwe" aria-label="إظهار كلمة السر" title="إظهار كلمة السر"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
      ${su?`<div id="cw" style="display:none"><label class="f">كود التحقق</label><input class="inp" id="vc" inputmode="numeric" dir="ltr" maxlength="6" placeholder="000000" autocomplete="one-time-code"><div class="smsnote"><span>ⓘ</span><span>الرسائل النصية لسه مش متوصلة بشركة SMS. في وضع التجربة الكود بيظهر هنا على الشاشة.</span></div><p class="mini" id="ch" style="margin-top:6px"></p></div>`:""}
      <div id="em"></div>
@@ -368,6 +374,7 @@ async function authPage(mode){
     const ph=document.getElementById("ph").value,pw=document.getElementById("pw").value;
     if(su&&stage===1){
       if(!document.getElementById("nm").value.trim()||document.getElementById("nm").value.trim().length<3){msg.innerHTML=`<div class="err">اكتب اسمك الثلاثي</div>`;return}
+      if(!EG_MOBILE.test(normPhone((document.getElementById("pp")||{}).value))){msg.innerHTML=`<div class="err">اكتب رقم موبايل ولي الأمر صح (11 رقم يبدأ بـ 01)</div>`;return}
       btn.disabled=true;
       try{
         const r=await DB.sendCode(ph)||{};
@@ -382,6 +389,7 @@ async function authPage(mode){
     btn.disabled=true;
     try{
       const code=((document.getElementById("vc")||{}).value||"");
+      if(su&&!EG_MOBILE.test(normPhone((document.getElementById("pp")||{}).value))){msg.innerHTML=`<div class="err">اكتب رقم موبايل ولي الأمر صح (11 رقم يبدأ بـ 01)</div>`;btn.disabled=false;return}
       await (su?DB.signup({name:document.getElementById("nm").value,phone:ph,password:pw,code,parent_phone:(document.getElementById("pp")||{}).value,grade:(document.getElementById("gr")||{}).value}):DB.login({phone:ph,password:pw}));
       await refreshMe();toast("أهلاً بيك");location.hash="#/courses"
     }catch(x){msg.innerHTML=`<div class="err">${esc(String(x))}</div>`;btn.disabled=false}

@@ -4,6 +4,7 @@ const A=window.APP, {esc,toast,fdate,C,DB,safeUrl}=A;
 const sh=(h,a)=>A.shell(h,a);
 const me=()=>A.getMe();
 const K=(C.STORAGE_KEY||"acad")+"_v4";
+const ACTN={password:"تغيير باسورد",ban:"حظر من المنصة",unban:"رفع الحظر",delete:"حذف الحساب"};
 const load=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return {}}};
 const save=S=>localStorage.setItem(K,JSON.stringify(S));
 function store(){const s=load();s.wallets=s.wallets||{};s.mistakes=s.mistakes||{};s.lives=s.lives||[];s.codes=s.codes||[];return s}
@@ -386,6 +387,7 @@ XT.students=async(arg,cs)=>{
     const a=s.attempts||[];const avg=a.length?Math.round(a.reduce((t,x)=>t+x.score/Math.max(x.total,1),0)/a.length*100):null;
     let subs=[];try{subs=(await DB.t_submissions()).filter(x=>x.student_id===s.id)}catch(e){}
     const codes=V.codes().filter(c=>c.used_by===s.id);
+    let acts=[];try{acts=await DB.t_actions(s.id)}catch(e){}
     let attRows=[];try{for(const e of s.enrollments){const sum=await DB.t_attSummary(e.course_id);const mine=sum.find(x=>x.student_id===s.id);if(mine)attRows.push({...mine,course:(cs.find(c=>c.id===e.course_id)||{}).title})}}catch(e){}
     const lastAct=(s.attempts||[]).length?Math.max(...a.map(x=>x.at)):0;
     const daysAgo=lastAct?Math.round((Date.now()-lastAct)/864e5):null;
@@ -399,6 +401,8 @@ XT.students=async(arg,cs)=>{
       <div class="kv"><span>الصف</span><b>${esc(s.grade||"غير محدد")}</b></div>
       <div class="kv"><span>تاريخ التسجيل</span><b>${s.created?fdate(s.created):"-"}</b></div>
       <div class="kv"><span>آخر نشاط</span><b>${lastAct?fdate(lastAct)+(daysAgo>0?" ("+daysAgo+" يوم)":""):"مفيش نشاط"}</b></div>
+      <div class="kv"><span>آخر دخول</span><b>${s.last_sign_in?fdate(s.last_sign_in):"مسجلش دخول"}</b></div>
+      <div class="kv"><span>حالة الحساب</span><b>${s.banned?`<span class="chip-s bad">موقوف</span>`:`<span class="chip-s ok">نشط</span>`}</b></div>
       ${s.parent_token?`<div class="kv"><span>لينك ولي الأمر</span><b><a class="btn sm ghost" target="_blank" href="#/parent/${s.parent_token}">فتح التقرير</a></b></div>`:""}
     </div>
     ${behind?`<div class="alert">الطالب محتاج متابعة - مفيش نشاط من ${daysAgo===null?"أول ما سجل":daysAgo+" يوم"}.</div>`:`<div class="alert ok">الطالب منتظم - آخر نشاط ${daysAgo===0?"النهاردة":"من "+daysAgo+" يوم"}.</div>`}
@@ -415,18 +419,43 @@ XT.students=async(arg,cs)=>{
     <h3 class="sec-title">الحضور<span></span></h3>
     ${attRows.map(x=>`<div class="kv"><span>${esc(x.course||"")}</span><b>حضر ${x.present} · اتأخر ${x.late} · غاب ${x.absent}</b></div>`).join("")||`<p class="mini">مفيش حضور مسجل.</p>`}
     <h3 class="sec-title">أكواد استخدمها<span></span></h3>
-    ${codes.map(c=>`<div class="kv"><span><span class="codechip">${esc(c.code)}</span></span><b>${fdate(c.used_at)}</b></div>`).join("")||`<p class="mini">مفيش أكواد.</p>`}`;
+    ${codes.map(c=>`<div class="kv"><span><span class="codechip">${esc(c.code)}</span></span><b>${fdate(c.used_at)}</b></div>`).join("")||`<p class="mini">مفيش أكواد.</p>`}
+    ${DB.role()==="owner"?`<h3 class="sec-title">إدارة الحساب<span></span></h3>
+    <div class="card" style="margin-bottom:10px">
+      <div class="row" style="flex-wrap:wrap;gap:8px">
+        <button class="btn sm dark" data-pw="${s.id}" data-name="${esc(s.name)}">تغيير باسورد الطالب</button>
+        ${s.banned?`<button class="btn sm" data-unban="${s.id}" data-name="${esc(s.name)}">رفع الحظر</button>`:`<button class="btn sm red" data-ban="${s.id}" data-name="${esc(s.name)}">حظر من المنصة</button>`}
+      </div>
+      <p class="mini" style="margin-top:8px">${s.banned?"الطالب موقوف دلوقتي: مش هيقدر يدخل المنصة لحد ما ترفع الحظر.":"الحظر بيمنع الطالب من الدخول للمنصة، وبيتشال في أي وقت."}</p>
+      <div id="pwb" style="display:none;margin-top:10px">
+        <label class="f">باسورد جديد للطالب</label><input class="inp" id="pwn" dir="ltr" autocomplete="new-password" placeholder="6 حروف أو أرقام على الأقل">
+        <label class="f">تأكيد الباسورد</label><input class="inp" id="pwc" dir="ltr" autocomplete="new-password">
+        <div class="row" style="margin-top:8px"><button class="btn sm" id="pwsave">حفظ الباسورد</button><span class="mini" id="pwmsg"></span></div>
+        <p class="mini" style="margin-top:6px">اكتب الباسورد للطالب بعد الحفظ. مش هيتعرض تاني.</p>
+      </div>
+    </div>
+    <div class="card" style="margin-top:18px;border-color:rgba(220,70,70,.45);background:var(--surface2)">
+      <h3 style="color:#d9534f;font-size:15px">منطقة خطر</h3>
+      <p class="mini" style="margin:6px 0 12px;line-height:1.8">هيتشال حساب «${esc(s.name)}» نهائيًا، ومعاه اشتراكاته، والأكواد اللي استخدمها، ودرجاته، وواجباته وتعليقاته. مفيش رجوع بعد كده.</p>
+      <label class="f">اكتب «${esc(s.name)}» بالحرف علشان التأكيد</label>
+      <input class="inp" id="sdel-in" autocomplete="off" dir="auto" placeholder="${esc(s.name)}">
+      <div class="row" style="margin-top:10px"><button type="button" class="btn sm red" id="sdel" data-name="${esc(s.name)}" disabled>احذف حساب الطالب نهائيًا</button></div>
+    </div>`:""}
+    <h3 class="sec-title">سجل إجراءات الحساب<span></span></h3>
+    ${acts.map(a=>`<div class="kv"><span>${esc(ACTN[a.action]||a.action)}${a.detail?" - "+esc(a.detail):""}</span><b>${fdate(a.at)}</b></div>`).join("")||`<p class="mini">مفيش إجراءات مسجلة.</p>`}`;
   }
+  let recent=[];try{recent=await DB.t_actions(null)}catch(e){}
   const grades=[...new Set(st.map(s=>s.grade).filter(Boolean))];
   const rows=st.map(s=>{const a=s.attempts||[];const avg=a.length?Math.round(a.reduce((t,x)=>t+x.score/Math.max(x.total,1),0)/a.length*100):null;
     const last=a.length?Math.max(...a.map(x=>x.at)):0;const days=last?Math.round((Date.now()-last)/864e5):null;
     return `<a class="stu" href="#/teacher/students/${s.id}" data-s="${esc((s.name||"")+" "+(s.phone||"")+" "+(s.grade||""))}" data-grade="${esc(s.grade||"")}" data-st="${days===null||days>14?"behind":"ok"}"><span class="av">${esc((s.name||"?").slice(0,1))}</span><div class="nm"><b>${esc(s.name)}</b><span dir="ltr">${esc(s.phone||"")}</span></div>
       <div style="text-align:center;flex:none"><b style="font-size:13px">${s.done}</b><div class="mini" style="font-size:10px">درس</div></div>
       <div style="text-align:center;flex:none;min-width:44px"><b style="font-size:13px">${avg===null?"-":avg+"%"}</b><div class="mini" style="font-size:10px">متوسط</div></div>
-      ${days===null||days>14?`<span class="chip-s bad" style="flex:none">متأخر</span>`:""}</a>`}).join("");
+      ${s.banned?`<span class="chip-s bad" style="flex:none">موقوف</span>`:""}${days===null||days>14?`<span class="chip-s bad" style="flex:none">متأخر</span>`:""}</a>`}).join("");
   return `<div class="row" style="margin-bottom:10px"><h3 style="font-size:15px">الطلاب (${st.length})</h3><span class="sp"></span><button class="btn sm ghost" id="sxp">تصدير CSV</button></div>
   <div class="filters"><input class="inp" id="sq" placeholder="ابحث بالاسم أو الموبايل" style="flex:1;min-width:150px"><select class="inp" id="sg"><option value="">كل الصفوف</option>${grades.map(g=>`<option>${esc(g)}</option>`).join("")}</select><select class="inp" id="ss"><option value="">الكل</option><option value="behind">محتاجين متابعة</option></select></div>
-  <div id="slist">${rows||`<div class="empty-state">لسه مفيش طلاب.</div>`}</div>`;
+  <div id="slist">${rows||`<div class="empty-state">لسه مفيش طلاب.</div>`}</div>
+  ${DB.role()==="owner"&&recent.length?`<h3 class="sec-title">سجل إجراءات الحسابات<span></span></h3><div class="card">${recent.slice(0,20).map(a=>`<div class="kv"><span>${esc(a.student_name)} - ${esc(ACTN[a.action]||a.action)}</span><b>${fdate(a.at)}</b></div>`).join("")}</div>`:""}`;
 };
 
 /* ---- ربط الأزرار ---- */
@@ -461,6 +490,44 @@ V.wire=function(tab,arg,cs){
       toast("اتضافت الحصة");window.APP.route();
     };
     document.querySelectorAll("[data-lvd]").forEach(b=>b.onclick=async()=>{try{await V.delLive(b.dataset.lvd)}catch(e){toast(String(e));return}toast("اتشالت");window.APP.route()});
+  }
+  if(tab==="students"&&arg){
+    const go=()=>window.APP.route();
+    const pwb=$("pwb");
+    document.querySelectorAll("[data-pw]").forEach(b=>b.onclick=()=>{if(pwb)pwb.style.display=pwb.style.display==="none"?"":"none"});
+    const ps=$("pwsave");
+    if(ps)ps.onclick=async()=>{
+      const p1=$("pwn").value,p2=$("pwc").value,msg=$("pwmsg");
+      const nm=(document.querySelector("[data-ban],[data-unban],[data-pw]")||{}).dataset.name||"الطالب";
+      if(!p1||p1.length<6){msg.textContent="6 حروف أو أرقام على الأقل";return}
+      if(p1!==p2){msg.textContent="الباسوردين مش زي بعض";return}
+      if(!confirm("هتغيّر باسورد "+nm+". هيدخل بالباسورد الجديد من دلوقتي. تمام؟"))return;
+      ps.disabled=true;msg.textContent="";
+      try{await DB.t_setStudentPassword(arg,p1);toast("اتغيّر الباسورد");go()}catch(x){msg.textContent=String(x);ps.disabled=false}
+    };
+    document.querySelectorAll("[data-ban]").forEach(b=>b.onclick=async()=>{
+      const nm=b.dataset.name||"الطالب";
+      if(!confirm("هتحظر "+nm+" من المنصة. مش هيقدر يدخل لحد ما ترفع الحظر. تمام؟"))return;
+      b.disabled=true;
+      try{await DB.t_setStudentBanned(arg,true);toast("اتحظر من المنصة");go()}catch(x){b.disabled=false;toast(String(x))}
+    });
+    document.querySelectorAll("[data-unban]").forEach(b=>b.onclick=async()=>{
+      const nm=b.dataset.name||"الطالب";
+      if(!confirm("هترفع الحظر عن "+nm+" ويرجع يدخل المنصة؟"))return;
+      b.disabled=true;
+      try{await DB.t_setStudentBanned(arg,false);toast("اترفع الحظر");go()}catch(x){b.disabled=false;toast(String(x))}
+    });
+    const delb=$("sdel"),din=$("sdel-in");
+    if(delb&&din){
+      const need=String(delb.dataset.name||"").trim();
+      const chk=()=>{delb.disabled=!need||din.value.trim()!==need};din.oninput=chk;chk();
+      delb.onclick=async()=>{
+        if(delb.disabled)return;
+        if(!confirm("آخر تأكيد: هيتشال حساب "+need+" نهائيًا ومعاه كل بياناته. مفيش رجوع."))return;
+        delb.disabled=true;const t=delb.textContent;delb.textContent="بيتحذف...";
+        try{await DB.t_deleteStudent(arg);toast("اتحذف الحساب");location.hash="#/teacher/students"}catch(x){delb.textContent=t;delb.disabled=false;toast(String(x))}
+      };
+    }
   }
   if(tab==="students"&&!arg){
     const q=$("sq"),g=$("sg"),ss=$("ss");
