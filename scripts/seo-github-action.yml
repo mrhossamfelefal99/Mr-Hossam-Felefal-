@@ -1,0 +1,57 @@
+name: SEO build
+
+# بيبني صفحات الكورسات الثابتة + sitemap + robots من الداتا الحية،
+# وبيبلّغ محركات البحث (IndexNow) — كله أوتوماتيك من غير أي خطوة يدوية.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "*/15 * * * *"   # كل 15 دقيقة: بيلمس أي كورس/درس جديد في الداتا
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: seo-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # حماية من اللوب: أي كوميت بيعمله البوت نفسه مش بيعيد تشغيل الشغل
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Build static SEO pages
+        run: node scripts/build-seo.mjs
+
+      - name: Check pages (title/description/canonical/noindex)
+        run: node scripts/check-seo.mjs
+
+      - name: Commit if anything changed
+        id: commit
+        run: |
+          git config user.name "seo-bot"
+          git config user.email "seo-bot@users.noreply.github.com"
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "مفيش تغيير — مش محتاج كوميت"
+            exit 0
+          fi
+          git add -A
+          git commit -m "chore(seo): auto build [skip ci]"
+          git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Ping IndexNow (Bing + Yandex)
+        if: steps.commit.outputs.changed == 'true'
+        continue-on-error: true
+        run: node scripts/indexnow.mjs
