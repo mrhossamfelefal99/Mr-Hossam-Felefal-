@@ -1,7 +1,7 @@
 /* Hossam Felefal platform - service worker.
    Rule: the document and the code are always fetched from the network first,
    so a new deploy shows up on the next load. Only images/fonts are served from cache. */
-const V="hossam-v30";
+const V="hossam-v31";
 const SHELL=["./","index.html","css/app.css","css/v4.css","js/config.js","js/app.js","manifest.webmanifest","icons/icon.svg"];
 
 self.addEventListener("install",e=>{
