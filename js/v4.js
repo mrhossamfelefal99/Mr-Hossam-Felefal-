@@ -4,7 +4,6 @@ const A=window.APP, {esc,toast,fdate,C,DB,safeUrl}=A;
 const sh=(h,a)=>A.shell(h,a);
 const me=()=>A.getMe();
 const K=(C.STORAGE_KEY||"acad")+"_v4";
-const ACTN={password:"تغيير باسورد",ban:"حظر من المنصة",unban:"رفع الحظر",delete:"حذف الحساب"};
 const load=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return {}}};
 const save=S=>localStorage.setItem(K,JSON.stringify(S));
 function store(){const s=load();s.wallets=s.wallets||{};s.mistakes=s.mistakes||{};s.lives=s.lives||[];s.codes=s.codes||[];return s}
@@ -319,6 +318,7 @@ window.V4={schedulePage,revisionsPage,wallet,walletAdd,walletPage,recordMistakes
 // ===== v4: تبويبات المدرس الجديدة =====
 (function(){
 const A=window.APP,{esc,toast,fdate,C,DB,safeUrl}=A;const V=window.V4;const $=id=>document.getElementById(id);
+const ACTN={password:"تغيير باسورد",ban:"حظر من المنصة",unban:"رفع الحظر",delete:"حذف الحساب"};
 const oldTabs=window.AdminTabs;
 window.AdminTabs=role=>{
   const base=oldTabs?oldTabs(role):[["home","نظرة عامة"]];
