@@ -255,7 +255,25 @@ const D={
   async t_analytics(){return rpc("staff_analytics")},
   // أقصى حجم بيرفعه التخزين نفسه (حد المشروع: 50 ميجا). العميل لازم يطابق الرقم ده بالظبط.
   maxUpload(){return MAX_UPLOAD}, maxUploadMb(){return MAX_UPLOAD_MB},
-  async uploadFile(bucket,folder,file){
+  /* ضغط الصور في المتصفح قبل الرفع: أقصى ضلع 1800px و جودة 0.82 */
+  async prepareImage(file){
+    const t=String((file&&file.type)||"");
+    const orig=file?file.size:0;
+    if(!/^image\/(jpeg|png|webp)$/i.test(t)||orig<350*1024) return {file,saved:0,orig};
+    try{
+      const bmp=await createImageBitmap(file);
+      const max=1800, sc=Math.min(1,max/Math.max(bmp.width,bmp.height));
+      const w=Math.max(1,Math.round(bmp.width*sc)), h=Math.max(1,Math.round(bmp.height*sc));
+      const cv=document.createElement("canvas");cv.width=w;cv.height=h;
+      cv.getContext("2d").drawImage(bmp,0,0,w,h);
+      const blob=await new Promise(r=>cv.toBlob(r,"image/jpeg",0.82));
+      if(!blob||blob.size>=orig) return {file,saved:0,orig};
+      const nm=(file.name||"image").replace(/\.[^.]+$/,"")+".jpg";
+      const nf=new File([blob],nm,{type:"image/jpeg",lastModified:Date.now()});
+      return {file:nf,saved:orig-nf.size,orig};
+    }catch(e){ return {file,saved:0,orig} }
+  },
+  async uploadFile(bucket,folder,file,onProgress){
     if(!file) return "";
     if(file.size>MAX_UPLOAD) throw "أقصى حجم للملف "+MAX_UPLOAD_MB+" ميجا (ده حد التخزين)";
     const safe=(file.name||"file").replace(/[^A-Za-z0-9._-]/g,"_").slice(-60),path=folder+"/"+Date.now()+"-"+safe;
@@ -274,11 +292,22 @@ const D={
       const CH=6*1024*1024;let off=0;
       while(off<file.size){
         const chunk=file.slice(off,Math.min(off+CH,file.size));
-        const r=await fetch(url,{method:"PATCH",headers:Object.assign({
-          apikey:KEY,Authorization:"Bearer "+(SES&&SES.access_token),"Tus-Resumable":"1.0.0",
-          "Upload-Offset":String(off),"Content-Type":"application/offset+octet-stream"},SKEY?{"x-session-key":SKEY}:{}),body:chunk});
-        if(r.status!==204) throw new Error("tus:"+r.status);
+        let ok=false,lastErr=null;
+        for(let attempt=0;attempt<3&&!ok;attempt++){
+          try{
+            const r=await fetch(url,{method:"PATCH",headers:Object.assign({
+              apikey:KEY,Authorization:"Bearer "+(SES&&SES.access_token),"Tus-Resumable":"1.0.0",
+              "Upload-Offset":String(off),"Content-Type":"application/offset+octet-stream"},SKEY?{"x-session-key":SKEY}:{}),body:chunk});
+            if(r.status===204){ok=true;break}
+            lastErr=new Error("tus:"+r.status);
+            /* ٤xx يعني الطلب نفسه مرفوض (حجم/صلاحية) - مفيش فايدة من التكرار */
+            if(r.status>=400&&r.status<500&&r.status!==423&&r.status!==429) break;
+          }catch(e){ lastErr=e }
+          await new Promise(r=>setTimeout(r,500*(attempt+1)));
+        }
+        if(!ok) throw lastErr||new Error("tus:chunk");
         off+=chunk.size;
+        if(onProgress){ try{ onProgress(Math.min(1,off/file.size)) }catch(e){} }
       }
       return path;
     };

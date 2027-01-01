@@ -341,7 +341,7 @@ footer{padding:26px 0 0;font-size:13px}
 /* ===== teacher photo, phone first (v9) ===== */
 @media(max-width:899px){
   .hero .wrap{display:flex;flex-direction:column}
-  .hero .hv,.hero .hv.rv{display:block;order:-1;max-width:none;width:100%;margin:0 0 14px}
+  .hero .hv,.hero .hv.rv{display:block;order:-1;max-width:none;width:100%;margin:0 0 14px;opacity:1;transform:none}
   .hero .hv .frame{aspect-ratio:auto}
   .hero .hv .frame img{width:100%;height:340px;object-fit:cover;object-position:center 22%}
   .hero .chip{display:none}

@@ -552,7 +552,7 @@ function wireTeacher(tab,arg,cs){
   const nc=$("nc"); if(nc) nc.onclick=async()=>{const c=await DB.t_saveCourse({title:"كورس جديد",desc:"",grade:C.GRADE,subject:(C.SUBJECTS||[""])[0]});location.hash="#/teacher/courses/"+c.id};
   const cf=$("cf"); if(cf){cf.onsubmit=async e=>{e.preventDefault();await DB.t_saveCourse({id:arg,title:$("ct").value,desc:$("cd").value,subject:$("cs").value,grade:$("cgr").value,track:$("ctr").value,plans:parsePlans($("cpl").value),price:$("cpr").value,old_price:$("cpo").value,month:$("cmo").value,starts:$("cst").value,is_free:$("cfr").checked});toast("تم الحفظ ")};
     wireDanger("cdel",(cs.find(x=>x.id===arg)||{}).title,async()=>{await DB.t_delCourse(arg);location.hash="#/teacher/courses"});
-    const form=async l=>{ $("lf").innerHTML=`<form id="lform" class="card" style="margin-bottom:14px"><h3>${l.id?"تعديل الدرس":"درس جديد"}</h3><label class="f">عنوان الدرس</label><input class="inp" id="lt" value="${esc(l.title||"")}" required><label class="f">لينك فيديو يوتيوب (Unlisted)</label><input class="inp" id="lv" dir="ltr" value="${esc(l.video||"")}" placeholder="https://youtu.be/..."><label class="f">لينك ملف PDF (Google Drive أو غيره)</label><input class="inp" id="lp" dir="ltr" value="${esc(l.pdf_url||"")}"><label class="f">أو ارفع ملف (حتى 50 ميجا، للمشتركين بس)</label><div class="mini" style="margin-top:-4px">الفيديو الطويل ارفعه على يوتيوب وحط اللينك فوق.</div><input class="inp" type="file" id="lfile" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt"> ${l.file_path?`<div class="mini">فيه ملف مرفوع. رفع ملف جديد هيستبدله.</div>`:""}
+    const form=async l=>{ $("lf").innerHTML=`<form id="lform" class="card" style="margin-bottom:14px"><h3>${l.id?"تعديل الدرس":"درس جديد"}</h3><label class="f">عنوان الدرس</label><input class="inp" id="lt" value="${esc(l.title||"")}" required><label class="f">لينك فيديو يوتيوب (Unlisted)</label><input class="inp" id="lv" dir="ltr" value="${esc(l.video||"")}" placeholder="https://youtu.be/..."><label class="f">لينك ملف PDF (Google Drive أو غيره)</label><input class="inp" id="lp" dir="ltr" value="${esc(l.pdf_url||"")}"><label class="f">أو ارفع ملف (حتى 50 ميجا، للمشتركين بس)</label><div class="mini" style="margin-top:-4px">الفيديو الطويل ارفعه على يوتيوب وحط اللينك فوق.</div><input class="inp" type="file" id="lfile" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt"><div class="mini" id="lfmeta" style="margin-top:4px"></div><div id="lup" hidden style="margin-top:8px"><div style="height:8px;background:var(--line2);border-radius:6px;overflow:hidden"><i id="lupf" style="display:block;height:100%;width:0;background:var(--gold);transition:width .25s"></i></div><div class="mini" id="lupt" style="margin-top:4px"></div></div> ${l.file_path?`<div class="mini">فيه ملف مرفوع. رفع ملف جديد هيستبدله.</div>`:""}
       <label class="f">ملفات الدرس (كل ملف في سطر: الاسم | الرابط)، زي مذكرة أو سبورة أو واجب أو امتحان مطبوع</label><textarea class="inp" id="lfs" dir="auto" placeholder="مذكرة الدرس | https://drive.google.com/...
 ورقة الواجب | https://drive.google.com/...">${esc((l.files||[]).map(x=>[x.label,x.url].join(" | ")).join("\n"))}</textarea>
       <label class="f">أجزاء الحصة (كل جزء في سطر: العنوان | الرابط)، لو الحصة مقسمة أكتر من جزء</label><textarea class="inp" id="lpt" dir="auto" placeholder="الجزء الأول | https://youtu.be/...
@@ -563,10 +563,38 @@ function wireTeacher(tab,arg,cs){
       const btn=$("lsave"),errBox=$("lerr"),showErr=m=>{errBox.hidden=!m;errBox.textContent=m||""};
       showErr("");
       let fp=l.file_path||"";const lf=$("lfile").files[0];
-      btn.disabled=true;const lbl=btn.textContent;btn.textContent=lf?"جاري رفع الملف...":"جاري الحفظ...";
-      if(lf){try{fp=await DB.uploadFile("materials",arg,lf)}catch(x){showErr(String(x&&x.message?x.message:x));btn.disabled=false;btn.textContent=lbl;return}}
+      btn.disabled=true;const lbl=btn.textContent;
+      const mb=v=>((v||0)/1048576).toFixed(1)+" ميجا";
+      const bar=$("lup"),fill=$("lupf"),ptxt=$("lupt");
+      if(lf){
+        /* الحد بيتقال قبل الرفع، مش بعد ما الصفحة تتعلق */
+        if(lf.size>DB.maxUpload()){showErr("الملف "+mb(lf.size)+" أكبر من الحد "+DB.maxUploadMb()+" ميجا. صغّره، أو ارفعه على جوجل درايف وحط اللينك في خانة لينك الملف فوق.");btn.disabled=false;return}
+        if(bar)bar.hidden=false;
+        try{
+          btn.textContent="بنجهز الملف...";
+          const prep=await DB.prepareImage(lf);
+          if(ptxt)ptxt.textContent=prep.saved>0?("اتضغطت الصورة من "+mb(prep.orig)+" لـ "+mb(prep.file.size)):("حجم الملف "+mb(prep.file.size));
+          btn.textContent="جاري رفع الملف...";
+          fp=await DB.uploadFile("materials",arg,prep.file,function(p){
+            const pct=Math.round((p||0)*100);
+            if(fill)fill.style.width=pct+"%";
+            if(ptxt)ptxt.textContent=pct+"% · "+mb(prep.file.size*(1-(p||0)))+" فاضل";
+          });
+          if(fill)fill.style.width="100%";
+          if(ptxt)ptxt.textContent="خلص الرفع";
+        }catch(x){showErr(String(x&&x.message?x.message:x));btn.disabled=false;btn.textContent=lbl;if(bar)bar.hidden=true;return}
+      }else{btn.textContent="جاري الحفظ...";}
       try{await DB.t_saveLesson({...l,course_id:arg,title:$("lt").value,video:$("lv").value,pdf_url:$("lp").value,notes:$("ln").value,free:$("lfree").checked,file_path:fp,files:parsePairs($("lfs").value,"label","url"),parts:parsePairs($("lpt").value,"title","url"),release_at:$("lrel").value?new Date($("lrel").value).toISOString():""})}catch(x){showErr(String(x&&x.message?x.message:x));btn.disabled=false;btn.textContent=lbl;return}
       toast("تم ");teacher("courses",arg)};
+      const lfileEl=$("lfile");
+      if(lfileEl) lfileEl.onchange=()=>{
+        const f=lfileEl.files[0],m=$("lfmeta"),b=$("lup");
+        if(!f){if(m)m.textContent="";if(b)b.hidden=true;return}
+        const mb2=v=>((v||0)/1048576).toFixed(1)+" ميجا";
+        const over=f.size>DB.maxUpload();
+        if(m)m.textContent=(over?"⚠ ":"")+"الملف: "+f.name+" — "+mb2(f.size)+(over?" (أكبر من الحد "+DB.maxUploadMb()+" ميجا)":"")+(/^image\//.test(f.type)&&f.size>350*1024?" · هيتضغط قبل الرفع":"");
+        if(b)b.hidden=true;
+      };
       if(l.id) wireDanger("ld",l.title,async()=>{await DB.t_delLesson(l.id);teacher("courses",arg)});
       $("lf").scrollIntoView({behavior:"smooth"})};
     $("nl").onclick=()=>form({});
