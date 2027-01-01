@@ -92,7 +92,7 @@ function wireChat(role,studentId){
       else await DB.t_supportReply(studentId,v);
       ta.value="";
       if(role==="student") await window.V4.supportPage();
-      else location.hash="#/teacher/support/"+studentId;
+      else{const h="#/teacher/support/"+studentId;if(location.hash!==h)location.hash=h;else if(window.APP&&APP.route)APP.route();}
     }catch(e){toast(String(e&&e.message?e.message:e))}
     if(btn){btn.disabled=false;btn.textContent="إرسال"}
   };
