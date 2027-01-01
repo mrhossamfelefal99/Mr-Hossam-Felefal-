@@ -12,6 +12,9 @@ const ms=t=>t?new Date(t).getTime():0;
 let SES=null;try{SES=JSON.parse(localStorage.getItem(SK))}catch(e){}
 let P=null,TEACH=false,loaded=false,ROLE="student";
 const MAX_UPLOAD=50*1024*1024,MAX_UPLOAD_MB=50;
+// نفس شرط سوبابيز: 8 حروف على الأقل وفيهم حروف إنجليزي وأرقام
+const PWRULE=/^(?=.*[A-Za-z])(?=.*[0-9]).{8,}$/;
+const PWMSG="الباسورد 8 خانات على الأقل، ولازم يكون فيه حروف إنجليزي وأرقام";
 const b64=s=>btoa(unescape(encodeURIComponent(s)));
 const KK=SK+"_k";let SKEY=localStorage.getItem(KK)||"";
 const newKey=()=>{const u=new Uint8Array(24);crypto.getRandomValues(u);return [...u].map(b=>b.toString(16).padStart(2,"0")).join("")};
@@ -22,7 +25,7 @@ const arMsg=m=>{m=String(m||"");
   if(/already registered|already been registered/i.test(m)) return "الرقم ده مسجل قبل كده، سجل دخول";
   if(/invalid login|invalid_credentials/i.test(m)) return "الرقم أو الباسورد غلط";
   if(/rate limit|too many/i.test(m)) return "محاولات كتير، استنى شوية وجرب تاني";
-  if(/password/i.test(m)&&/6|short|weak/i.test(m)) return "الباسورد ضعيف، اكتب 6 حروف أو أرقام على الأقل";
+  if(/password/i.test(m)&&/6|short|weak|characters/i.test(m)) return PWMSG;
   if(/Failed to fetch|NetworkError/i.test(m)) return "مفيش نت، جرب تاني";
   return m};
 async function raw(path,o){
@@ -84,7 +87,7 @@ const D={
   async signup(o){const {name,password}=o;let phone=o.phone;
     phone=norm(phone); if(name.trim().length<3) throw "اكتب اسمك الثلاثي";
     if(!/^01[0125]\d{8}$/.test(phone)) throw "رقم الموبايل غير صحيح (11 رقم)";
-    if(password.length<6) throw "الباسورد 6 حروف أو أرقام على الأقل";
+    if(!PWRULE.test(password)) throw PWMSG;
     const j=await authCall("/auth/v1/signup",{email:emailOf(phone),password,data:{name:name.trim(),phone}});
     if(!j.access_token) throw "الحساب اتعمل بس محتاج تأكيد. كلم المدرس.";
     saveS({access_token:j.access_token,refresh_token:j.refresh_token,user:j.user});await claim();
@@ -174,8 +177,22 @@ const D={
     return URL_+"/storage/v1/object/public/branding/"+name},
   async changePassword(cur,nw){
     const em=SES&&SES.user&&SES.user.email;if(!em) throw "سجل دخول تاني الأول";
+    if(!PWRULE.test(String(nw||""))) throw PWMSG;
     try{await authCall("/auth/v1/token?grant_type=password",{email:em,password:cur})}catch(e){throw "الباسورد الحالي غلط"}
-    await api("/auth/v1/user",{method:"PUT",body:{password:nw}})},
+    await api("/auth/v1/user",{method:"PUT",body:{password:nw}});
+    // الباسورد اتغير: أي جهاز تاني كان داخل بالحساب بيتشال
+    try{await rpc("revoke_other_sessions")}catch(e){}
+    try{await rpc("log_security_event",{p_event:"pw_change",p_detail:""})}catch(e){}},
+
+  // تسجيل خروج من كل الأجهزة
+  async signOutEverywhere(){
+    try{await rpc("revoke_all_my_sessions")}catch(e){}
+    try{await rpc("log_security_event",{p_event:"sessions_revoked",p_detail:""})}catch(e){}
+    await D.logout()},
+
+  // أحداث أمان بتتسجل في سجل المدرس (محاولات كود غلط، تغيير باسورد، خروج شامل)
+  async logSecurity(ev,detail){
+    try{if(SES)await rpc("log_security_event",{p_event:String(ev||""),p_detail:String(detail||"").slice(0,120)})}catch(e){}},
   async t_saveSettings(o){await upd("settings","id=eq.1",{data:o})},
   // v2: دفع يدوي، تعليقات، فريق، ملف الطالب
   async requestPayment(cid,ref,amount,note,plan){return rpc("request_payment",{p_course:cid,p_reference:ref,p_amount:amount||"",p_note:[plan,note].filter(Boolean).join(" - ")})},
@@ -264,6 +281,13 @@ const D={
       return path;
     }},
   async fileUrl(bucket,path){
+    // رابط موقّع بيخلص بعد 10 دقايق (الحماية الحقيقية في سياسات التخزين)
+    const nm=String(path||"").split("/").pop().replace(/^\d+-/,"");
+    const sign=()=>fetch(URL_+"/storage/v1/object/sign/"+bucket+"/"+path,{method:"POST",
+      headers:Object.assign({apikey:KEY,"Content-Type":"application/json",Authorization:"Bearer "+(SES&&SES.access_token)},SKEY?{"x-session-key":SKEY}:{}),
+      body:JSON.stringify({expiresIn:600,download:nm||true})});
+    let s=await sign();if(s.status===401&&await refresh())s=await sign();
+    if(s.ok){const j=await s.json().catch(()=>null);if(j&&j.signedURL) return URL_+"/storage/v1"+j.signedURL}
     const go=()=>fetch(URL_+"/storage/v1/object/authenticated/"+bucket+"/"+path,{headers:Object.assign({apikey:KEY,Authorization:"Bearer "+(SES&&SES.access_token)},SKEY?{"x-session-key":SKEY}:{})});
     let r=await go();if(r.status===401&&await refresh())r=await go();
     if(!r.ok) throw "مش مسموح لك تفتح الملف";
@@ -306,7 +330,14 @@ const D={
     }
     return await ins("codes",rows);
   },
-  async v4redeem(code){return (await rpc("redeem_code",{p_code:(code||"").trim().toUpperCase()}))||{}},
+  async v4redeem(code){
+    const c=(code||"").trim().toUpperCase();
+    try{const r=await rpc("redeem_code",{p_code:c});
+      if(SES)rpc("log_security_event",{p_event:"code_ok",p_detail:c.slice(0,14)}).catch(()=>{});
+      return r||{}}
+    catch(e){
+      if(SES)rpc("log_security_event",{p_event:"code_fail",p_detail:c.slice(0,14)}).catch(()=>{});
+      throw e}},
   async payFromWallet(cid,plan){return rpc("pay_from_wallet",{p_course:cid,p_plan:plan||0})},
   async t_resetDemo(){}
 };

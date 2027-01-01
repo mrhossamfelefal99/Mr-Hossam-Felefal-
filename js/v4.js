@@ -318,7 +318,9 @@ window.V4={schedulePage,revisionsPage,wallet,walletAdd,walletPage,recordMistakes
 // ===== v4: تبويبات المدرس الجديدة =====
 (function(){
 const A=window.APP,{esc,toast,fdate,C,DB,safeUrl}=A;const V=window.V4;const $=id=>document.getElementById(id);
-const ACTN={password:"تغيير باسورد",ban:"حظر من المنصة",unban:"رفع الحظر",delete:"حذف الحساب"};
+const ACTN={password:"تغيير باسورد",ban:"حظر من المنصة",unban:"رفع الحظر",delete:"حذف الحساب",
+  code_ok:"فتح كورس بكود",code_fail:"محاولة كود غلط",pw_change:"تغيير باسورد من الحساب",
+  sessions_revoked:"خروج من كل الأجهزة",role_change:"تغيير صلاحية حساب"};
 const oldTabs=window.AdminTabs;
 window.AdminTabs=role=>{
   const base=oldTabs?oldTabs(role):[["home","نظرة عامة"]];
@@ -428,7 +430,7 @@ XT.students=async(arg,cs)=>{
       </div>
       <p class="mini" style="margin-top:8px">${s.banned?"الطالب موقوف دلوقتي: مش هيقدر يدخل المنصة لحد ما ترفع الحظر.":"الحظر بيمنع الطالب من الدخول للمنصة، وبيتشال في أي وقت."}</p>
       <div id="pwb" style="display:none;margin-top:10px">
-        <label class="f">باسورد جديد للطالب</label><input class="inp" id="pwn" dir="ltr" autocomplete="new-password" placeholder="6 حروف أو أرقام على الأقل">
+        <label class="f">باسورد جديد للطالب</label><input class="inp" id="pwn" dir="ltr" autocomplete="new-password" placeholder="8 خانات على الأقل، حروف وأرقام">
         <label class="f">تأكيد الباسورد</label><input class="inp" id="pwc" dir="ltr" autocomplete="new-password">
         <div class="row" style="margin-top:8px"><button class="btn sm" id="pwsave">حفظ الباسورد</button><span class="mini" id="pwmsg"></span></div>
         <p class="mini" style="margin-top:6px">اكتب الباسورد للطالب بعد الحفظ. مش هيتعرض تاني.</p>
@@ -499,7 +501,7 @@ V.wire=function(tab,arg,cs){
     if(ps)ps.onclick=async()=>{
       const p1=$("pwn").value,p2=$("pwc").value,msg=$("pwmsg");
       const nm=(document.querySelector("[data-ban],[data-unban],[data-pw]")||{}).dataset.name||"الطالب";
-      if(!p1||p1.length<6){msg.textContent="6 حروف أو أرقام على الأقل";return}
+      if(!p1||!/^(?=.*[A-Za-z])(?=.*[0-9]).{8,}$/.test(p1)){msg.textContent="8 خانات على الأقل، ولازم فيه حروف إنجليزي وأرقام";return}
       if(p1!==p2){msg.textContent="الباسوردين مش زي بعض";return}
       if(!confirm("هتغيّر باسورد "+nm+". هيدخل بالباسورد الجديد من دلوقتي. تمام؟"))return;
       ps.disabled=true;msg.textContent="";

@@ -104,7 +104,7 @@ const D={
     phone=norm(phone);const st=S.students.find(s=>s.phone===phone&&s.password===password);
     if(!st) throw "الرقم أو الباسورد غلط"; S.session=st.id;S.teacher=false;save();return st},
   async claimTeacher(){return false},
-  async teacherLogin(pw){ if(pw!==(S.settings.TPW||CF.DEMO_TEACHER_PASSWORD||"teacher123")) throw "الباسورد غلط"; S.teacher=true;S.session=null;save()},
+  async teacherLogin(pw){ const exp=S.settings.TPW||CF.DEMO_TEACHER_PASSWORD; if(!exp||pw!==exp) throw "الباسورد غلط"; S.teacher=true;S.session=null;save()},
   async logout(){S.session=null;S.teacher=false;save()},
   async courses(){return S.courses},
   async course(id){return S.courses.find(c=>c.id===id)},
@@ -169,7 +169,7 @@ const D={
   async settings(){return S.settings},
   async t_saveSettings(o){const k=S.settings.TPW;S.settings=o;if(k)S.settings.TPW=k;save()},
   async t_uploadImage(blob,kind){return await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no("تعذر قراءة الصورة");r.readAsDataURL(blob)})},
-  async changePassword(cur,nw){if(cur!==(S.settings.TPW||CF.DEMO_TEACHER_PASSWORD||"teacher123"))throw "الباسورد الحالي غلط";S.settings.TPW=nw;save()},
+  async changePassword(cur,nw){const exp=S.settings.TPW||CF.DEMO_TEACHER_PASSWORD;if(!exp||cur!==exp)throw "الباسورد الحالي غلط";S.settings.TPW=nw;save()},
   async announcements(){return S.announcements.slice().sort((a,b)=>b.at-a.at)},
   async t_addAnnouncement(text,link){S.announcements.push({id:uid(),text,link:link||"",at:Date.now()});save()},
   async t_delAnnouncement(id){S.announcements=S.announcements.filter(a=>a.id!==id);save()},

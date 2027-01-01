@@ -45,5 +45,5 @@ window.CONFIG = {
 
   // --- تقني ---
   STORAGE_KEY: "hossam_felefal_v1",      // غيّره لكل عميل (حروف إنجليزي فقط)
-  DEMO_TEACHER_PASSWORD: "teacher123"    // وضع التجربة فقط
+  DEMO_TEACHER_PASSWORD: ""              // مقفول عن قصد: وضع التجربة مالوش باسورد ثابت (الأمان)
 };
