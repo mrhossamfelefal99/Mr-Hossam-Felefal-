@@ -246,7 +246,7 @@ footer{padding:26px 0 0;font-size:13px}
  .hero p{font-size:17px;margin-bottom:26px;max-width:540px}
  .hero .cta{flex-direction:row}
  .hero .cta .btn{width:auto}
- .hero .hv{display:block;max-width:420px;margin:0 auto}
+ .hero .hv,.hero .hv.rv{display:block;max-width:420px;margin:0 auto;opacity:1;transform:none}
  .hstats-inline{grid-template-columns:repeat(3,1fr);gap:16px;margin-top:26px;padding-top:18px}
  .hstats-inline b{font-size:26px}.hstats-inline span{font-size:12.5px}
  .band{margin-top:-42px}
