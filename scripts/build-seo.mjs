@@ -234,6 +234,18 @@ writeFile("revisions/index.html", page({
   <p style="margin-top:18px"><a class="btn" href="${BASE}#/revisions">افتح المراجعات على المنصة</a></p>`,
 }));
 
+// ---------- تنظيف صفحات الكورسات اللي اتشالت (عشان مايفضلش محتوى قديم) ----------
+const liveIds = new Set(courses.map((c) => c.id));
+const courseDir = path.join(ROOT, "course");
+if (fs.existsSync(courseDir)) {
+  for (const d of fs.readdirSync(courseDir)) {
+    if (!liveIds.has(d)) {
+      fs.rmSync(path.join(courseDir, d), { recursive: true, force: true });
+      console.log("removed stale", `course/${d}`);
+    }
+  }
+}
+
 // ---------- sitemap ----------
 const urls = [
   { loc: BASE, pri: "1.0" },
@@ -262,7 +274,7 @@ Sitemap: ${BASE}sitemap.xml
 // ---------- 404 ----------
 writeFile("404.html", page({
   title: `الصفحة مش موجودة | ${BRAND}`,
-  desc: "الصفحة اللي بتدور عليها مش موجودة. تعال من الأول.",
+  desc: "الصفحة اللي بتدور عليها مش موجودة على منصة Mr. Hossam Felefal. ارجع للرئيسية أو شوف الكورسات المتاحة.",
   canonical: BASE,
   noindex: true,
   body: `<h1>الصفحة مش موجودة</h1>
