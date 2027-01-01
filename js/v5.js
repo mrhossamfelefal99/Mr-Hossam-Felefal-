@@ -228,6 +228,8 @@ document.addEventListener("DOMContentLoaded",()=>{
   let last="";
   setInterval(()=>{
     const m=me();const k=m?("u"+(m.id||"")+(m.is_teacher?"t":"s")):"out";
+    const fab=document.getElementById("fabSup");
+    if(fab) fab.hidden=!!(m&&m.is_teacher);
     if(k!==last){last=k;if(m&&!m.is_teacher)setTimeout(bootStudent,600);else setBadge(0)}
   },2000);
 });
