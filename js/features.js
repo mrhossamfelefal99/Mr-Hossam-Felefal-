@@ -77,6 +77,8 @@ window.XT={
   async settings(){
     const s=Object.assign({},C);
     const exp=window.XT.exportCfg();
+    const SECN={pw_change:"تغيير باسورد",sessions_revoked:"خروج من كل الأجهزة"};
+    let sec=[];try{sec=(await DB.t_actions(null)).filter(a=>!a.student_id).slice(0,6)}catch(e){}
     return `<div class="card"><h3>هوية المنصة</h3><p class="mini" style="margin:4px 0 10px">التعديلات هنا بتتطبق على المنصة فوراً (في وضع التجربة على جهازك). لنسخة العميل النهائية: اضغط "تصدير" والصق الناتج في js/config.js.</p><form id="sf">
     ${fld("s_BRAND","اسم المنصة",s.BRAND)}${fld("s_TEACHER_NAME","اسم المدرس",s.TEACHER_NAME)}${fld("s_TAGLINE","العنوان الرئيسي",s.TAGLINE)}${fld("s_HERO_BADGE","الشارة الصغيرة",s.HERO_BADGE)}
     <label class="f">نبذة عن المدرس</label><textarea class="inp" id="s_BIO">${esc(s.BIO)}</textarea>
@@ -90,7 +92,8 @@ window.XT={
     ${fld("s_LIVE_TITLE","عنوان الحصة",s.LIVE_TITLE,"مراجعة Unit 1")}${fld("s_LIVE_AT","الميعاد (نص)",s.LIVE_AT,"الخميس 8 مساءً")}${fld("s_LIVE_LINK","لينك الحصة",s.LIVE_LINK,"https://...")}
     <label class="f">طريقة الدفع / الاشتراك</label><textarea class="inp" id="s_PAYMENT_INFO">${esc(s.PAYMENT_INFO)}</textarea>
     <div class="row" style="margin-top:14px"><button class="btn">حفظ</button><button type="button" class="btn ghost" id="s_reset">رجوع للإعدادات الأصلية</button></div></form></div>
-    <div class="card" style="margin-top:16px"><h3>تغيير باسورد الدخول</h3><form id="pwf">${fld("pw_cur","الباسورد الحالي","","","password")}${fld("pw_new","الباسورد الجديد (8 حروف أو أرقام على الأقل)","","","password")}${fld("pw_new2","تأكيد الباسورد الجديد","","","password")}<div id="pw_msg"></div><button class="btn" style="margin-top:12px">تغيير الباسورد</button></form></div>
+    <div class="card" style="margin-top:16px"><h3>الأمان: باسورد الدخول</h3><p class="mini" style="margin:4px 0 10px">الباسورد 8 خانات على الأقل، ولازم يكون فيه حروف إنجليزي وأرقام. تغييره بيسجّل خروج أي جهاز تاني داخل بالحساب.</p><form id="pwf">${fld("pw_cur","الباسورد الحالي","","","password")}${fld("pw_new","الباسورد الجديد","","8 خانات على الأقل، حروف وأرقام","password")}${fld("pw_new2","تأكيد الباسورد الجديد","","","password")}<div id="pw_msg"></div><div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn">تغيير الباسورد</button><button type="button" class="btn ghost" id="sout">تسجيل الخروج من كل الأجهزة</button></div></form>
+      <h4 style="margin:16px 0 6px;font-size:13px">آخر إجراءات الأمان</h4>${sec.map(a=>`<div class="kv"><span>${esc(SECN[a.action]||a.action)}</span><b>${fdate(a.at)}</b></div>`).join("")||`<p class="mini">مفيش إجراءات مسجلة.</p>`}</div>
     <div class="card" style="margin-top:16px"><h3>تصدير للنسخة النهائية</h3><textarea class="inp" id="s_exp" dir="ltr" readonly style="min-height:160px;font-family:monospace;font-size:12px">${esc(exp)}</textarea><button class="btn sm" id="s_copy" style="margin-top:8px">نسخ</button></div>`;
   },
   pickImage(key){
@@ -133,8 +136,13 @@ window.XT={
       document.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{$("s_"+b.dataset.rm).value="";$("p_"+b.dataset.rm).innerHTML="<span>تم الحذف، اضغط حفظ</span>"});
       document.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>window.XT.pickImage(b.dataset.up));
       $("pwf").onsubmit=async e=>{e.preventDefault();const m=$("pw_msg"),cur=$("pw_cur").value,n1=$("pw_new").value,n2=$("pw_new2").value;
-        if(n1.length<8){m.innerHTML=`<div class="err">الباسورد الجديد لازم 8 على الأقل</div>`;return}if(n1!==n2){m.innerHTML=`<div class="err">التأكيد مش مطابق</div>`;return}
-        try{await DB.changePassword(cur,n1);m.innerHTML=`<div class="okmsg">تم تغيير الباسورد</div>`;$("pwf").reset()}catch(x){m.innerHTML=`<div class="err">${esc(String(x))}</div>`}};
+        if(!/^(?=.*[A-Za-z])(?=.*[0-9]).{8,}$/.test(n1)){m.innerHTML=`<div class="err">8 خانات على الأقل، ولازم فيه حروف إنجليزي وأرقام</div>`;return}if(n1!==n2){m.innerHTML=`<div class="err">التأكيد مش مطابق</div>`;return}
+        if(!cur){m.innerHTML=`<div class="err">اكتب الباسورد الحالي</div>`;return}
+        try{await DB.changePassword(cur,n1);m.innerHTML=`<div class="okmsg">تم تغيير الباسورد. أي جهاز تاني كان داخل بالحساب اتشال.</div>`;$("pwf").reset()}catch(x){m.innerHTML=`<div class="err">${esc(String(x))}</div>`}};
+      const sout=$("sout");if(sout)sout.onclick=async()=>{const m=$("pw_msg");
+        if(!confirm("هتخرج من الحساب على كل الأجهزة، وهتحتاج تسجل دخول تاني هنا. تمام؟"))return;
+        sout.disabled=true;m.innerHTML="";
+        try{await DB.signOutEverywhere();toast("اتسجل الخروج من كل الأجهزة");location.hash="#/teacher-login"}catch(x){sout.disabled=false;m.innerHTML=`<div class="err">${esc(String(x))}</div>`}};
       $("s_reset").onclick=async()=>{if(confirm("رجوع للإعدادات الأصلية؟")){await DB.t_saveSettings({});window.APP.route()}};
       $("s_copy").onclick=()=>{$("s_exp").select();try{navigator.clipboard.writeText($("s_exp").value)}catch(e){document.execCommand("copy")}toast("تم النسخ ")}}
   }
