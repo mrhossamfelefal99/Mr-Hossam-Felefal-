@@ -305,3 +305,38 @@ a.card.course:hover .thumb svg{transform:scale(1.12)}.course .thumb svg{transiti
 .course .thumb.has-cv:before{display:none}
 .course .thumb .cvimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0a1020;z-index:1}
 .course .thumb.has-cv .wm-l{display:none}
+
+/* مفيش صورة للكورس؟ اسم الكورس نفسه نص كبير مكانها */
+.course .thumb .wm-t{position:relative;z-index:1;font-family:var(--disp);font-size:20px;line-height:1.55;font-weight:700;text-align:center;padding:0 16px;color:var(--goldl);text-shadow:0 6px 26px rgba(232,184,74,.35)}
+
+/* ===== v5: الإشعارات + دعم الطلاب ===== */
+.ncount{position:absolute;top:-4px;inset-inline-end:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:800;line-height:17px;text-align:center;box-shadow:0 0 0 2px var(--bg)}
+.nmodal{position:fixed;inset:0;z-index:120;background:rgba(4,8,16,.6);backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px}
+.nbox{width:100%;max-width:440px;max-height:82vh;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line2);border-radius:20px;box-shadow:var(--sh);overflow:hidden}
+.nhead{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);font-size:16px}
+.nhead .x{background:none;border:0;color:var(--mute);font-size:18px;cursor:pointer;line-height:1}
+.nlist{overflow:auto;padding:8px}
+.nrow{display:flex;gap:10px;padding:10px;border-radius:14px;margin-bottom:6px;background:var(--surface2)}
+.nrow.new{box-shadow:inset 3px 0 0 var(--gold)}
+.nrow .ni{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(232,184,74,.14);color:var(--gold);flex:0 0 auto;font-size:14px}
+.nrow .nt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.nrow .nt b{font-size:14px}
+.nrow .nt span{font-size:12.5px;color:var(--mute);line-height:1.7}
+.nrow .nt i{font-size:11px;color:var(--mute);font-style:normal;opacity:.8}
+.nfoot{padding:10px 14px;border-top:1px solid var(--line);display:flex;justify-content:flex-end}
+.chat{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;max-height:56vh;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.bubble{max-width:78%;padding:9px 13px;border-radius:16px;font-size:14px;line-height:1.8;position:relative;word-break:break-word}
+.bubble i{display:block;font-style:normal;font-size:10.5px;opacity:.65;margin-top:3px}
+.bubble.me{align-self:flex-start;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#12161f;border-end-start-radius:5px}
+.bubble.them{align-self:flex-end;background:var(--surface2);border:1px solid var(--line);border-end-end-radius:5px}
+.chatbar{display:flex;gap:8px;margin-top:10px;align-items:flex-end}
+.chatbar textarea{flex:1;resize:none;min-height:46px;max-height:120px}
+.thread{display:flex;gap:10px;align-items:center;padding:12px;border-radius:16px;background:var(--surface);border:1px solid var(--line);margin-bottom:8px}
+.thread:hover{border-color:var(--line2)}
+.thread .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,rgba(232,184,74,.25),rgba(232,184,74,.08));color:var(--gold);font-weight:800;flex:0 0 auto}
+.thread .rt{display:flex;flex-direction:column;min-width:0;flex:1}
+.thread .rt b{font-size:14px}
+.thread .rt span{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thread .tm{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:0 0 auto}
+.thread .tm i{font-style:normal;font-size:11px;color:var(--mute)}
+.badge{min-width:19px;height:19px;border-radius:10px;background:var(--bad);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 5px}
