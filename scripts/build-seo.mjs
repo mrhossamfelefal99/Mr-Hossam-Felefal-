@@ -53,6 +53,8 @@ ul{list-style:none}
 li.lesson{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
 li.lesson:last-child{border-bottom:0}
 li.lesson span.free{font-size:12px;color:#2fcf8b;border:1px solid rgba(47,207,139,.4);border-radius:999px;padding:1px 9px}
+.coverbox{margin:12px 0 16px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#0e1525}
+.coverbox img{display:block;width:100%;height:auto}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 .grid h3{font-size:18px;margin-bottom:6px;color:var(--head)}
 .mini{font-size:13px;color:var(--mute)}
@@ -127,7 +129,7 @@ const teacher = {
   url: BASE,
 };
 
-const courses = await rest("courses?select=id,title,descr,grade,subject,price,old_price,is_free,ord&order=ord");
+const courses = await rest("courses?select=id,title,descr,grade,subject,price,old_price,is_free,ord,cover&order=ord");
 const lessons = await rest("lessons?select=id,course_id,title,ord,free&order=ord");
 const byCourse = (id) => lessons.filter((l) => l.course_id === id);
 const usable = (c) => strip(c.title) && (strip(c.descr) || byCourse(c.id).length > 0);
@@ -208,6 +210,7 @@ for (const c of courses) {
     jsonld,
     crumbs: `<p class="mini"><a href="${BASE}">الرئيسية</a> / <a href="${BASE}courses/">الكورسات</a> / ${esc(c.title)}</p>`,
     body: `<h1>${esc(c.title)}</h1>
+    ${c.cover ? `<div class="coverbox"><img src="${esc(c.cover)}" alt="${esc(c.title)}" loading="eager"></div>` : ""}
     <div class="meta">${c.grade ? `<span class="tag">${esc(c.grade)}</span>` : ""}${c.subject ? `<span class="tag">${esc(c.subject)}</span>` : ""}${c.price ? `<span class="tag">${esc(c.price)} جنيه</span>` : c.is_free ? `<span class="tag">مجاني</span>` : ""}${ls.length ? `<span class="tag">${ls.length} درس</span>` : ""}</div>
     <p class="lead">${esc(strip(c.descr) || `${c.title} مع ${TEACHER}.`)}</p>
     ${ls.length ? `<h2>الدروس</h2><div class="card"><ul>${ls.map((l) => `<li class="lesson"><b>${esc(l.title)}</b>${l.free ? '<span class="free">مجاني</span>' : ""}</li>`).join("")}</ul></div>` : ""}

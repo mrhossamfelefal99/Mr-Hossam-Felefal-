@@ -64,7 +64,7 @@ const del=(t,filter)=>api("/rest/v1/"+t+"?"+filter,{method:"DELETE"});
 const rpc=(f,body)=>api("/rest/v1/rpc/"+f,{method:"POST",body:body||{}});
 const eq=v=>"eq."+encodeURIComponent(v);
 const pick=(o,keys)=>{const r={};keys.forEach(k=>{if(o[k]!==undefined)r[k]=o[k]});return r};
-const course=c=>c&&({...c,desc:c.descr||""});
+const course=c=>c&&({...c,desc:c.descr||"",cover:c.cover||""});
 const iso=v=>{if(!v)return null;const d=new Date(v);return isNaN(d)?null:d.toISOString()};
 const nul=v=>v===""||v===undefined?null:v;
 
@@ -149,7 +149,7 @@ const D={
 
   // المدرس
   async t_saveCourse(c){
-    const b=pick({title:c.title,descr:c.desc,grade:c.grade,subject:c.subject,track:c.track,plans:c.plans||[],price:c.price,old_price:c.old_price,month:c.month,starts:c.starts===""?null:c.starts,is_free:c.is_free},["title","descr","grade","subject","track","plans","price","old_price","month","starts","is_free"]);
+    const b=pick({title:c.title,descr:c.desc,grade:c.grade,subject:c.subject,track:c.track,plans:c.plans||[],price:c.price,old_price:c.old_price,month:c.month,starts:c.starts===""?null:c.starts,is_free:c.is_free,cover:c.cover||""},["title","descr","grade","subject","track","plans","price","old_price","month","starts","is_free","cover"]);
     const r=c.id?await upd("courses","id="+eq(c.id),b):await ins("courses",b);return course(r[0])},
   async t_delCourse(id){await del("courses","id="+eq(id))},
   async t_saveLesson(l){
@@ -193,6 +193,30 @@ const D={
     let r=await go();if(r.status===401&&await refresh())r=await go();
     if(!r.ok) throw "تعذر رفع الصورة. تأكد إن التخزين متفعّل (ملف supabase/storage.sql) وإنك داخل بحساب المدرس";
     return URL_+"/storage/v1/object/public/branding/"+name},
+  // كفر الكورس: جودة أصلية بدون تصغير. ضغط خفيف جدًا بس لو الملف تقيل (فوق 2.5 ميجا)
+  async uploadCover(file){
+    const LIMIT=50*1024*1024;
+    if(!file) throw "اختار صورة الأول";
+    if(!/^image\//.test(file.type||"")) throw "الملف ده مش صورة";
+    if(file.size>LIMIT) throw "الصورة "+Math.round(file.size/1048576)+" ميجا، وأقصى حجم للتخزين 50 ميجا. صغّرها شوية وارفعها تاني";
+    let blob=file;
+    if(file.size>2.5*1024*1024){
+      try{
+        const bmp=await createImageBitmap(file);
+        const cv=document.createElement("canvas");cv.width=bmp.width;cv.height=bmp.height;
+        const ctx=cv.getContext("2d");ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+        ctx.drawImage(bmp,0,0);
+        const out=await new Promise(r=>cv.toBlob(r,"image/jpeg",0.92));
+        if(out&&out.size<blob.size) blob=out;
+      }catch(e){}
+    }
+    const ext=blob.type==="image/png"?"png":blob.type==="image/webp"?"webp":"jpg";
+    const name="cover-"+Date.now()+"."+ext;
+    const go=()=>fetch(URL_+"/storage/v1/object/branding/"+name,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+(SES&&SES.access_token),"Content-Type":blob.type||"image/jpeg","Cache-Control":"public, max-age=31536000"},body:blob});
+    let r=await go();if(r.status===401&&await refresh())r=await go();
+    if(!r.ok) throw "تعذر رفع الصورة (أقصى حجم للملف على التخزين "+Math.round(LIMIT/1048576)+" ميجا). جرّب صورة أصغر";
+    return {url:URL_+"/storage/v1/object/public/branding/"+name,bytes:blob.size,original:file.size,w:0,h:0};
+  },
   async changePassword(cur,nw){
     const em=SES&&SES.user&&SES.user.email;if(!em) throw "سجل دخول تاني الأول";
     if(!PWRULE.test(String(nw||""))) throw PWMSG;

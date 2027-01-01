@@ -293,3 +293,15 @@ a.card.course:hover .thumb svg{transform:scale(1.12)}.course .thumb svg{transiti
  .logo i{width:34px;height:34px;border-radius:11px;font-size:20px;flex:0 0 auto}
  header.top .wrap{gap:6px;height:58px}
 }
+
+/* صورة الكورس في شاشة الإضافة: بتظهر بنفس نسبها من غير قص ولا تمديد */
+.cvfield{margin-bottom:6px}
+.cvprev{margin-top:10px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface2)}
+.cvprev img{display:block;width:100%;height:auto}
+
+/* كفر الكورس: بنسبته الأصلية، من غير قص ولا تمديد */
+.coverbox{margin:12px 0 14px;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--surface2)}
+.coverbox img{display:block;width:100%;height:auto}
+.course .thumb.has-cv:before{display:none}
+.course .thumb .cvimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0a1020;z-index:1}
+.course .thumb.has-cv .wm-l{display:none}

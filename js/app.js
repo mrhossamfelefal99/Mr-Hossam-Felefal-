@@ -174,7 +174,7 @@ function priceBadge(c){
   if(c.starts){const d=new Date(c.starts);if(!isNaN(d))out.push(`<span class="pill gold">${d>new Date()?"يبدأ ":"بدأ "}${d.toLocaleDateString("ar-EG",{day:"numeric",month:"long"})}</span>`)}
   return out.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">${out.join("")}</div>`:""
 }
-function courseCard(c){const ls=c.lessons_count;return `<a class="card course" href="#/course/${c.id}"><div class="thumb"><span class="wm-l">${esc((c.title||"ك").replace(/[^\u0600-\u06FFA-Za-z]/g,"").slice(0,1)||"ك")}</span><span class="tplay"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M8 5l11 7-11 7z"/></svg></span>${c.is_free?`<span class="pill ok" style="position:absolute;top:8px;inset-inline-end:8px;z-index:2">مجاني</span>`:""}</div><div class="cbody"><div class="ctop">${c.grade?`<span class="pill gold">${esc(c.grade)}</span>`:""}${c.track?`<span class="pill">${esc(c.track)}</span>`:""}</div><h3>${esc(c.title)}</h3><p>${esc(c.desc)}</p><div class="cfoot">${priceBadge(c).replace('<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">','<div class="chips" style="flex:1">')}<span class="btn sm dark">ادخل</span></div></div></a>`}
+function courseCard(c){const ls=c.lessons_count;return `<a class="card course" href="#/course/${c.id}"><div class="thumb${c.cover?" has-cv":""}">${c.cover?`<img class="cvimg" src="${esc(c.cover)}" alt="${esc(c.title)}" loading="lazy" decoding="async">`:""}<span class="wm-l">${esc((c.title||"ك").replace(/[^\u0600-\u06FFA-Za-z]/g,"").slice(0,1)||"ك")}</span><span class="tplay"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M8 5l11 7-11 7z"/></svg></span>${c.is_free?`<span class="pill ok" style="position:absolute;top:8px;inset-inline-end:8px;z-index:2">مجاني</span>`:""}</div><div class="cbody"><div class="ctop">${c.grade?`<span class="pill gold">${esc(c.grade)}</span>`:""}${c.track?`<span class="pill">${esc(c.track)}</span>`:""}</div><h3>${esc(c.title)}</h3><p>${esc(c.desc)}</p><div class="cfoot">${priceBadge(c).replace('<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">','<div class="chips" style="flex:1">')}<span class="btn sm dark">ادخل</span></div></div></a>`}
 
 async function courses(){
   const all=await DB.courses();const hasDemo=all.some(c=>c.is_demo);
@@ -217,6 +217,7 @@ async function course(id){
   const canWallet=me&&!en&&!isTeacherAccount()&&!c.is_free&&wal&&wal.bal>=planPrice&&planPrice>0;
   shell(`<main class="page"><div class="wrap">
    <div class="crumb"><a href="#/courses">الكورسات</a> / ${esc(c.title)}</div>
+   ${c.cover?`<div class="coverbox"><img src="${esc(c.cover)}" alt="${esc(c.title)}" loading="eager" decoding="async"></div>`:""}
    <div class="row" style="align-items:flex-start;gap:10px;margin-bottom:6px"><h1 class="pt" style="flex:1;margin:0">${esc(c.title)}</h1></div>
    <div class="chips" style="margin:8px 0 10px">${c.grade?`<span class="pill gold">${esc(c.grade)}</span>`:""}${c.track?`<span class="pill">مسار ${esc(c.track)}</span>`:""}${c.subject?`<span class="pill">${esc(c.subject)}</span>`:""}<span class="pill">${ls.length} درس</span></div>
    ${c.desc?`<p class="mini" style="margin-bottom:10px">${esc(c.desc)}</p>`:""}
@@ -487,7 +488,9 @@ async function teacher(tab,arg){
       <div><label class="f">المسار</label><select class="inp" id="ctr"><option value="">بدون</option>${[...new Set([...(C.TRACKS||[]),c.track].filter(Boolean))].map(x=>`<option ${x===c.track?"selected":""}>${esc(x)}</option>`).join("")}</select></div></div>
       <label class="f">الباقات (كل باقة في سطر: الاسم | عدد الشهور | السعر)</label><textarea class="inp" id="cpl" placeholder="شهري | 1 | 250 جنيه
 ٣ شهور | 3 | 650 جنيه
-باكدج الترم | 6 | 1200 جنيه">${esc((c.plans||[]).map(x=>[x.label,x.months||"",x.price||""].join(" | ")).join("\n"))}</textarea><label class="f">وصف</label><textarea class="inp" id="cd">${esc(c.desc)}</textarea><div id="lerr" class="err" hidden style="margin-top:10px"></div><div class="row" style="margin-top:12px"><button class="btn sm" id="lsave">حفظ</button></div></form></div>
+باكدج الترم | 6 | 1200 جنيه">${esc((c.plans||[]).map(x=>[x.label,x.months||"",x.price||""].join(" | ")).join("\n"))}</textarea><label class="f">صورة الكورس</label>
+      <div class="cvfield"><div class="row" style="align-items:center;gap:10px"><button type="button" class="btn sm" id="ccvbtn">إضافة صورة</button><span class="mini" id="ccvmeta">أي مقاس — بتظهر زي ما هي من غير قص ولا تمديد</span><span class="sp"></span><button type="button" class="btn sm ghost" id="ccvdel" hidden>شيل الصورة</button></div><input type="file" id="ccv" accept="image/*" hidden><div id="ccvprev"></div><input type="hidden" id="ccvurl" value="${esc(c.cover||"")}"></div>
+      <label class="f">وصف</label><textarea class="inp" id="cd">${esc(c.desc)}</textarea><div id="lerr" class="err" hidden style="margin-top:10px"></div><div class="row" style="margin-top:12px"><button class="btn sm" id="lsave">حفظ</button></div></form></div>
       ${dangerZone("cdel",c.title,"احذف الكورس نهائيًا","هيتشال الكورس «"+c.title+"» ومعاه "+ls.length+" درس، وكويزاته، وأكواده، واشتراكات الطلبة فيه. بيروح صفحة المحذوفات وترجعه من هناك في أي وقت.")}
       <div class="row" style="margin-bottom:10px"><h3>الدروس (${ls.length})</h3><span class="sp"></span><button class="btn sm" id="nl">+ درس جديد</button></div>
       <div id="lf"></div>
@@ -550,7 +553,29 @@ function wireTeacher(tab,arg,cs){
   const shw=$("shw"); if(shw) shw.onclick=()=>{markShared()};
   const rs=$("rs"); if(rs) rs.onclick=async()=>{if(confirm("متأكد؟ هيمسح كل بيانات التجربة")){await DB.t_resetDemo();toast("تم");teacher("home")}};
   const nc=$("nc"); if(nc) nc.onclick=async()=>{const c=await DB.t_saveCourse({title:"كورس جديد",desc:"",grade:C.GRADE,subject:(C.SUBJECTS||[""])[0]});location.hash="#/teacher/courses/"+c.id};
-  const cf=$("cf"); if(cf){cf.onsubmit=async e=>{e.preventDefault();await DB.t_saveCourse({id:arg,title:$("ct").value,desc:$("cd").value,subject:$("cs").value,grade:$("cgr").value,track:$("ctr").value,plans:parsePlans($("cpl").value),price:$("cpr").value,old_price:$("cpo").value,month:$("cmo").value,starts:$("cst").value,is_free:$("cfr").checked});toast("تم الحفظ ")};
+  const cf=$("cf"); if(cf){cf.onsubmit=async e=>{e.preventDefault();await DB.t_saveCourse({id:arg,title:$("ct").value,desc:$("cd").value,subject:$("cs").value,grade:$("cgr").value,track:$("ctr").value,plans:parsePlans($("cpl").value),price:$("cpr").value,old_price:$("cpo").value,month:$("cmo").value,starts:$("cst").value,is_free:$("cfr").checked,cover:($("ccvurl")?$("ccvurl").value:"")});toast("تم الحفظ ")};
+    /* صورة الكورس: يختارها من جهازه فتظهر جوه المربع بنفس مقاسها ونسبها */
+    const ccv=$("ccv"),ccvbtn=$("ccvbtn"),ccvurl=$("ccvurl"),ccvprev=$("ccvprev"),ccvmeta=$("ccvmeta"),ccvdel=$("ccvdel");
+    const showCover=u=>{if(ccvprev)ccvprev.innerHTML=u?`<div class="cvprev"><img src="${esc(u)}" alt="صورة الكورس"></div>`:"";if(ccvdel)ccvdel.hidden=!u};
+    if(ccvurl)showCover(ccvurl.value);
+    if(ccvbtn&&ccv)ccvbtn.onclick=()=>ccv.click();
+    if(ccvdel)ccvdel.onclick=()=>{ccvurl.value="";showCover("");if(ccvmeta)ccvmeta.textContent="الصورة اتشالت — هيتحفظ من غير صورة"};
+    if(ccv)ccv.onchange=async()=>{
+      const f=ccv.files&&ccv.files[0]; if(!f)return;
+      const mb=(f.size/1048576).toFixed(1);
+      let dims="";
+      try{const b=await createImageBitmap(f);dims=b.width+"×"+b.height;if(b.close)b.close()}catch(e){}
+      if(f.size>50*1048576){if(ccvmeta)ccvmeta.textContent="الصورة "+mb+" ميجا — أكبر من 50 ميجا (حد التخزين). اختار صورة أصغر.";ccv.value="";return}
+      if(ccvmeta)ccvmeta.textContent="بترفع... "+(dims?dims+" · ":"")+mb+" ميجا";
+      if(ccvbtn)ccvbtn.disabled=true;
+      try{
+        const r=await DB.uploadCover(f);
+        ccvurl.value=r.url;showCover(r.url);
+        if(ccvmeta)ccvmeta.textContent="تمام — "+(dims?dims+" · ":"")+(r.bytes/1048576).toFixed(2)+" ميجا"+(r.bytes<r.original?" (ضغط خفيف من "+(r.original/1048576).toFixed(1)+" ميجا، من غير أي تصغير)":" (زي ما هي)")+" — اضغط حفظ";
+        toast("الصورة اترفعت — اضغط حفظ");
+      }catch(x){if(ccvmeta)ccvmeta.textContent=String(x)}
+      if(ccvbtn)ccvbtn.disabled=false;
+    };
     wireDanger("cdel",(cs.find(x=>x.id===arg)||{}).title,async()=>{await DB.t_trashCourse(arg);location.hash="#/teacher/courses"});
     const form=async l=>{ $("lf").innerHTML=`<form id="lform" class="card" style="margin-bottom:14px"><h3>${l.id?"تعديل الدرس":"درس جديد"}</h3><label class="f">عنوان الدرس</label><input class="inp" id="lt" value="${esc(l.title||"")}" required><label class="f">لينك فيديو يوتيوب (Unlisted)</label><input class="inp" id="lv" dir="ltr" value="${esc(l.video||"")}" placeholder="https://youtu.be/..."><label class="f">لينك ملف PDF (Google Drive أو غيره)</label><input class="inp" id="lp" dir="ltr" value="${esc(l.pdf_url||"")}"><label class="f">أو ارفع ملف (حتى 50 ميجا، للمشتركين بس)</label><div class="mini" style="margin-top:-4px">الفيديو الطويل ارفعه على يوتيوب وحط اللينك فوق.</div><input class="inp" type="file" id="lfile" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt"><div class="mini" id="lfmeta" style="margin-top:4px"></div><div id="lup" hidden style="margin-top:8px"><div style="height:8px;background:var(--line2);border-radius:6px;overflow:hidden"><i id="lupf" style="display:block;height:100%;width:0;background:var(--gold);transition:width .25s"></i></div><div class="mini" id="lupt" style="margin-top:4px"></div></div> ${l.file_path?`<div class="mini">فيه ملف مرفوع. رفع ملف جديد هيستبدله.</div>`:""}
       <label class="f">ملفات الدرس (كل ملف في سطر: الاسم | الرابط)، زي مذكرة أو سبورة أو واجب أو امتحان مطبوع</label><textarea class="inp" id="lfs" dir="auto" placeholder="مذكرة الدرس | https://drive.google.com/...
