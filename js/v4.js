@@ -463,10 +463,49 @@ XT.students=async(arg,cs)=>{
 /* ---- ربط الأزرار ---- */
 /* ---- المحذوفات: كل حذف قابل للرجوع ---- */
 const TRK={course:"كورس",lesson:"درس",announcement:"إعلان",homework:"واجب",student:"حساب طالب"};
+/* ---- النسخة الاحتياطية: تجميع الملفات في ZIP من غير أي مكتبة خارجية ---- */
+const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRCT[(c^u8[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function zipStore(files){
+  const enc=new TextEncoder(),parts=[],central=[];let off=0;
+  const dt=new Date();
+  const time=((dt.getHours()<<11)|(dt.getMinutes()<<5)|Math.floor(dt.getSeconds()/2))&0xFFFF;
+  const date=(((dt.getFullYear()-1980)<<9)|((dt.getMonth()+1)<<5)|dt.getDate())&0xFFFF;
+  files.forEach(f=>{
+    const nm=enc.encode(f.name),crc=crc32(f.u8),sz=f.u8.length;
+    const lh=new Uint8Array(30+nm.length),dv=new DataView(lh.buffer);
+    dv.setUint32(0,0x04034b50,true);dv.setUint16(4,20,true);dv.setUint16(6,0x0800,true);dv.setUint16(8,0,true);
+    dv.setUint16(10,time,true);dv.setUint16(12,date,true);dv.setUint32(14,crc,true);dv.setUint32(18,sz,true);dv.setUint32(22,sz,true);
+    dv.setUint16(26,nm.length,true);dv.setUint16(28,0,true);lh.set(nm,30);
+    parts.push(lh,f.u8);
+    const ch=new Uint8Array(46+nm.length),cv=new DataView(ch.buffer);
+    cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);cv.setUint16(10,0,true);
+    cv.setUint16(12,time,true);cv.setUint16(14,date,true);cv.setUint32(16,crc,true);cv.setUint32(20,sz,true);cv.setUint32(24,sz,true);
+    cv.setUint16(28,nm.length,true);cv.setUint16(30,0,true);cv.setUint16(32,0,true);cv.setUint16(34,0,true);cv.setUint16(36,0,true);
+    cv.setUint32(38,0,true);cv.setUint32(42,off,true);ch.set(nm,46);
+    central.push(ch);off+=lh.length+sz;
+  });
+  let csz=0;central.forEach(c=>csz+=c.length);
+  const eocd=new Uint8Array(22),ev=new DataView(eocd.buffer);
+  ev.setUint32(0,0x06054b50,true);ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);
+  ev.setUint32(12,csz,true);ev.setUint32(16,off,true);
+  return new Blob([...parts,...central,eocd],{type:"application/zip"});
+}
+function saveBlob(blob,name){
+  const a=document.createElement("a"),u=URL.createObjectURL(blob);
+  a.href=u;a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},4000);
+}
+function humanSize(n){n=+n||0;if(n<1024)return n+" بايت";if(n<1048576)return (n/1024).toFixed(0)+" كيلو";if(n<1073741824)return (n/1048576).toFixed(1)+" ميجا";return (n/1073741824).toFixed(2)+" جيجا"}
+function bkFlat(m){const out=[];(m&&m.buckets||[]).forEach(b=>(b.list||[]).forEach(f=>out.push({bucket:b.bucket,name:f.name,size:f.size,hash:f.hash,updated:f.updated})));return out}
 XT.trash=async()=>{
   let list=[];try{list=await DB.t_trash()}catch(e){return `<div class="err">${esc(String(e))}</div>`}
+  let bk=null;try{bk=await DB.t_backup()}catch(e){}
+  const bfiles=bkFlat(bk),bsize=bfiles.reduce((t,f)=>t+(+f.size||0),0);
+  const bkInfo=bk?`${bfiles.length} ملف مرفوع · ${humanSize(bsize)} من 1 جيجا (الحد المجاني)`:"البيان مش متاح دلوقتي";
   return `<div class="card" style="margin-bottom:14px"><h3>المحذوفات</h3><p class="mini" style="margin-top:6px">أي حذف في المنصة بييجي هنا الأول: الكورسات والدروس والإعلانات والواجبات وحسابات الطلاب. اضغط «رجّعه» ويرجع زي ما كان، بتاريخ الحذف ومين اللي حذفه. مفيش حذف نهائي من الواجهة.</p></div>
-  ${list.length?list.map(x=>`<div class="rowcard" style="margin-bottom:8px"><span class="av">${x.kind==="course"?"▦":x.kind==="lesson"?"▤":x.kind==="student"?"◍":"✎"}</span><div class="rt"><b>${esc(x.label||"(بدون اسم)")}</b><span>${esc(TRK[x.kind]||x.kind)}${x.items?" · "+esc(x.items):""} · اتحذف ${fdate(x.deleted_at)}${x.by?" · "+esc(x.by):""}</span></div><button class="btn sm" data-restore="${x.id}">رجّعه</button></div>`).join(""):`<div class="empty-state">مفيش حاجة محذوفة. أي حذف هيظهر هنا.</div>`}`;
+  ${list.length?list.map(x=>`<div class="rowcard" style="margin-bottom:8px"><span class="av">${x.kind==="course"?"▦":x.kind==="lesson"?"▤":x.kind==="student"?"◍":"✎"}</span><div class="rt"><b>${esc(x.label||"(بدون اسم)")}</b><span>${esc(TRK[x.kind]||x.kind)}${x.items?" · "+esc(x.items):""} · اتحذف ${fdate(x.deleted_at)}${x.by?" · "+esc(x.by):""}</span></div><button class="btn sm" data-restore="${x.id}">رجّعه</button></div>`).join(""):`<div class="empty-state">مفيش حاجة محذوفة. أي حذف هيظهر هنا.</div>`}
+  <div class="card" style="margin-top:14px"><h3>نسخة احتياطية من الملفات</h3><p class="mini" style="margin-top:6px">الملفات المرفوعة (الملازم والصور وواجبات الطلاب) بتتحفظ في تخزين المنصة، ومفيش نسخة تلقائية على الخطة المجانية. من هنا تنزّل بيان بالملفات كلها (الاسم والحجم والبصمة) ومعاه نسخة كاملة من الملفات نفسها على جهازك، وتقدر تبعتها لـ Instinct بتاعك.</p><div class="kv" style="margin-top:8px"><span>حجم الملفات</span><b id="bkSize">${bkInfo}</b></div><div class="row" style="margin-top:8px"><button class="btn sm" id="bkJson">نزّل بيان النسخة (JSON)</button><button class="btn sm ghost" id="bkZip">نزّل كل الملفات (ZIP)</button></div><div class="mini" id="bkMsg" style="margin-top:6px"></div></div>`;
 };
 
 V.wire=function(tab,arg,cs){
@@ -502,6 +541,54 @@ V.wire=function(tab,arg,cs){
     document.querySelectorAll("[data-lvd]").forEach(b=>b.onclick=async()=>{try{await V.delLive(b.dataset.lvd)}catch(e){toast(String(e));return}toast("اتشالت");window.APP.route()});
   }
   if(tab==="trash"){
+    const bj=$("bkJson"),bz=$("bkZip"),bmsg=$("bkMsg");
+    if(bj)bj.onclick=async()=>{
+      bj.disabled=true;const t=bj.textContent;bj.textContent="بنجهز...";
+      try{
+        const m=await DB.t_backup();
+        const fl=bkFlat(m);
+        const doc={
+          platform:"Mr. Hossam Felefal — منصة تعليمية",
+          site:"https://mrhossamfelefal99.github.io/Mr-Hossam-Felefal-/",
+          repo:"https://github.com/mrhossamfelefal99/Mr-Hossam-Felefal-",
+          generated_at:m&&m.generated_at,
+          storage:{provider:"Supabase Storage",buckets:(m&&m.buckets)||[],files:fl.length,bytes:fl.reduce((x,f)=>x+(+f.size||0),0)},
+          tables:(m&&m.tables)||{},
+          how_to_restore:"الملفات نفسها بتترجع من نسخة ZIP اللي اتنزلت مع البيان (أو من نسخة الاستضافة لو اترفعت لها). الكود بيرجع من git في الريبو. المحذوفات بترجع من تبويب المحذوفات في لوحة المدرس."
+        };
+        saveBlob(new Blob([JSON.stringify(doc,null,2)],{type:"application/json"}),"felefal-backup-manifest-"+new Date().toISOString().slice(0,10)+".json");
+        if(bmsg)bmsg.textContent="البيان اتنزل: "+fl.length+" ملف · "+humanSize(doc.storage.bytes);
+        toast("البيان اتنزل");
+      }catch(e){toast(String(e))}
+      bj.textContent=t;bj.disabled=false;
+    };
+    if(bz)bz.onclick=async()=>{
+      bz.disabled=true;const t=bz.textContent;bz.textContent="بنجمع الملفات...";
+      try{
+        const m=await DB.t_backup();
+        const fl=bkFlat(m);
+        if(!fl.length){if(bmsg)bmsg.textContent="مفيش ملفات مرفوعة لسه — البيان بس هو المطلوب";toast("مفيش ملفات");bz.textContent=t;bz.disabled=false;return}
+        const total=fl.reduce((x,f)=>x+(+f.size||0),0);
+        if(total>500*1024*1024){if(bmsg)bmsg.textContent="الملفات "+humanSize(total)+" — أكبر من 500 ميجا، نزّل البيان بس وكمّل النسخة على الكمبيوتر";toast("الملفات كبيرة على المتصفح");bz.textContent=t;bz.disabled=false;return}
+        const out=[];let done=0;
+        for(const f of fl){
+          if(bmsg)bmsg.textContent="بنجهز "+(done+1)+" من "+fl.length+" — "+humanSize(total);
+          try{
+            const url=await DB.fileUrl(f.bucket,f.name);
+            const r=await fetch(url);
+            if(!r.ok) throw new Error("http "+r.status);
+            out.push({name:f.bucket+"/"+f.name,u8:new Uint8Array(await r.arrayBuffer())});
+          }catch(e){/* ملف اتشال أو مش مسموح — بنكمّل الباقي */}
+          done++;
+        }
+        if(!out.length)throw new Error("مفيش ملف اتنزل — جرّب تاني");
+        out.push({name:"manifest.json",u8:new TextEncoder().encode(JSON.stringify({generated_at:m&&m.generated_at,files:fl,tables:(m&&m.tables)||{}},null,2))});
+        saveBlob(zipStore(out),"felefal-files-"+new Date().toISOString().slice(0,10)+".zip");
+        if(bmsg)bmsg.textContent="النسخة اتنزلت: "+out.length+" ملف · "+humanSize(out.reduce((x,f)=>x+f.u8.length,0));
+        toast("النسخة اتنزلت");
+      }catch(e){toast(String(e));if(bmsg)bmsg.textContent=String(e)}
+      bz.textContent=t;bz.disabled=false;
+    };
     document.querySelectorAll("[data-restore]").forEach(b=>b.onclick=async()=>{
       if(!confirm("هيرجع زي ما كان. تمام؟"))return;
       b.disabled=true;const t=b.textContent;b.textContent="بيرجع...";

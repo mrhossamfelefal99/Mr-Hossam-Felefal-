@@ -181,6 +181,7 @@ const D={
   async t_trashHomework(id){return rpc("trash_homework",{p_id:id})},
   async t_trashStudent(id){return rpc("trash_student",{p_student:id})},
   async t_trash(){return rpc("trash_list")},
+  async t_backup(){return rpc("backup_manifest")},
   async t_restore(id){return rpc("trash_restore",{p_id:id})},
   async t_questions(){return rpc("staff_questions")},
   async t_answer(id,text){await upd("questions","id="+eq(id),{answer:text})},
